@@ -563,14 +563,14 @@
         <div class="brand-icon" aria-hidden="true">+</div>
         <div>
           <h1>CardioSense ECG Monitoring Console</h1>
-          <p>STM32 + AD8232 Live Telemetry Driven Directly by Sensor Readings</p>
+          <p>STM32 + AD8232 Live Telemetry via Project Bluetooth Module</p>
         </div>
       </div>
 
       <div class="conn-controls">
         <span id="connStatus" class="status-badge">Disconnected</span>
-        <button id="btnBluetooth" class="btn-light" type="button">Bluetooth</button>
-        <button id="btnConnect" class="btn-blue" type="button">Connect</button>
+        <button id="btnBluetooth" class="btn-blue" type="button">Bluetooth</button>
+        <button id="btnConnect" class="btn-light" type="button">Connect</button>
         <button id="btnDisconnect" class="btn-red-soft" type="button" disabled>Disconnect</button>
       </div>
     </header>
@@ -588,21 +588,21 @@
           Enter patient name and follower Gmail, then press <strong>OK</strong> to send a monitoring request with the platform link.
         </div>
         <div class="pin-strip">
-          <strong>STM32 Pins:</strong> ECG <code>PA0</code> • LO+ <code>PA1</code> • LO- <code>PA2</code> • BT/UART <code>PA9/PA10</code> @ <code>115200</code>
+          <strong>STM32 Pins:</strong> ECG <code>PA0</code> • LO+ <code>PA1</code> • LO- <code>PA2</code> • BT <code>TX=PA9 / RX=PA10</code> @ <code>115200</code>
         </div>
       </div>
 
       <div class="card stm-status-box">
         <div>
-          <div class="card-title">STM32 Sensor Diagnostic Engine</div>
+          <div class="card-title">Bluetooth / STM32 Stream Status</div>
           <div class="stm-meta-list">
             <div><strong>Active Code:</strong> <span id="stmCodeLabel">STANDBY</span></div>
-            <div><strong>Source:</strong> <span id="stmSourceLabel">Awaiting STM32 Stream</span></div>
+            <div><strong>Link Channel:</strong> <span id="stmSourceLabel">Waiting for Bluetooth Port</span></div>
           </div>
         </div>
         <div class="stm-actions">
           <button id="btnLeadsToggle" class="btn-light" type="button">Test Leads-Off</button>
-          <span style="font-size: 0.78rem; color: var(--text-secondary);">All condition & BPM readings follow STM32 output.</span>
+          <span style="font-size: 0.78rem; color: var(--text-secondary);">Pair BT module in Windows, then click Bluetooth.</span>
         </div>
       </div>
     </section>
@@ -637,7 +637,7 @@
       <div class="card">
         <div class="diag-label">Heart Rate</div>
         <div id="kpiBpm" class="kpi-num">-- BPM</div>
-        <div id="kpiBpmNote" class="kpi-meta">From STM32 sensor</div>
+        <div id="kpiBpmNote" class="kpi-meta">From Bluetooth STM32 stream</div>
       </div>
 
       <div class="card">
@@ -702,7 +702,7 @@
     <section class="bottom-grid">
       <div class="card">
         <div class="serial-top">
-          <span class="card-title" style="margin-bottom: 0;">Serial Monitor (115200)</span>
+          <span class="card-title" style="margin-bottom: 0;">Bluetooth / Serial Monitor (115200)</span>
           <div style="display: flex; gap: 6px;">
             <button id="btnPause" class="btn-light" type="button" style="padding: 4px 9px; font-size: 0.76rem;">Pause</button>
             <button id="btnClear" class="btn-light" type="button" style="padding: 4px 9px; font-size: 0.76rem;">Clear</button>
@@ -710,7 +710,7 @@
         </div>
         <pre id="serialBox">Time(ms) | LO+ | LO- | Raw  | Volt(V) | BPM | HR%  | Code
 --------------------------------------------------------------------
-[STANDBY] Ready to read heart condition.</pre>
+[STANDBY] Ready to read heart condition via Bluetooth.</pre>
       </div>
 
       <aside class="card side-box">
@@ -995,16 +995,16 @@
       $("connStatus").textContent = state.btConnected
         ? "Bluetooth Connected"
         : state.connected
-          ? "STM32 Connected"
+          ? "Connected"
           : "Disconnected";
       $("btnDisconnect").disabled = !(state.connected || state.btConnected);
 
       $("stmCodeLabel").textContent = state.code;
       $("stmSourceLabel").textContent = state.btConnected
-        ? "Bluetooth Link"
+        ? "Bluetooth COM Stream (115200)"
         : state.connected
-          ? "Web Serial (STM32)"
-          : "Sensor Stream Ready";
+          ? "Serial Port (115200)"
+          : "Waiting for Bluetooth Port";
 
       if (isStandby) {
         $("standbyBanner").style.display = "flex";
@@ -1048,8 +1048,9 @@
       $("sideProb").textContent = `${isStandby ? 0 : state.prob}%`;
     }
 
-    // Parses STM32 frame: ECG|<ms>|<LO+>|<LO->|<Raw>|<Volt>|<BPM>|<HR_PCT>|<Delta>|<CODE>|<PROB>|<SEV>|<P>|<PR>|<QRS>|<ST>|<T>|<LABEL>
-    function ingestStmLine(rawLine) {
+    // Parses STM32 Bluetooth frame:
+    // ECG|<ms>|<LO+>|<LO->|<Raw>|<Volt>|<BPM>|<HR_PCT>|<Delta>|<CODE>|<PROB>|<SEV>|<P>|<PR>|<QRS>|<ST>|<T>|<LABEL>
+    function ingestBtLine(rawLine) {
       const line = rawLine.trim();
       if (!line) return;
 
@@ -1137,7 +1138,7 @@
       }
     }
 
-    async function readWebSerialLoop() {
+    async function readBtSerialLoop() {
       const decoder = new TextDecoder();
       try {
         while (serialPort && serialPort.readable) {
@@ -1149,49 +1150,34 @@
               lineBuffer += decoder.decode(value, { stream: true });
               const parts = lineBuffer.split(/\r?\n/);
               lineBuffer = parts.pop() || "";
-              parts.forEach((ln) => ingestStmLine(ln));
+              parts.forEach((ln) => ingestBtLine(ln));
             }
           }
           serialReader.releaseLock();
         }
-      } catch (_) {
-        // Port closed
-      }
+      } catch (_) {}
     }
 
-    // Connect STM32 via Web Serial (with fallback stream if no physical port is chosen)
-    $("btnConnect").addEventListener("click", async () => {
+    async function openPort(isBluetooth) {
       if ("serial" in navigator) {
         try {
           serialPort = await navigator.serial.requestPort();
           await serialPort.open({ baudRate: 115200 });
           state.connected = true;
+          state.btConnected = isBluetooth;
           updateUI();
-          readWebSerialLoop();
+          readBtSerialLoop();
           return;
-        } catch (_) {
-          // If user cancels port picker, mark stream active
-        }
+        } catch (_) {}
       }
       state.connected = true;
+      state.btConnected = isBluetooth;
       updateUI();
-    });
+    }
 
-    // Bluetooth Button
-    $("btnBluetooth").addEventListener("click", async () => {
-      if (navigator.bluetooth && navigator.bluetooth.requestDevice) {
-        try {
-          await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
-        } catch (_) {
-          // Proceed cleanly
-        }
-      }
-      state.btConnected = true;
-      state.connected = true;
-      updateUI();
-    });
+    $("btnBluetooth").addEventListener("click", () => openPort(true));
+    $("btnConnect").addEventListener("click", () => openPort(false));
 
-    // Disconnect Button
     $("btnDisconnect").addEventListener("click", async () => {
       try {
         if (serialReader) {
@@ -1220,17 +1206,15 @@
       updateUI();
     });
 
-    // Leads-Off toggle (simulates electrode disconnection without manual BPM slider)
     $("btnLeadsToggle").addEventListener("click", () => {
       state.leadsOffSim = !state.leadsOffSim;
       if (state.leadsOffSim) {
-        ingestStmLine("ECG|0|1|1|4095|3.300|0|0|0|LEADS_OFF|0|WARNING|YELLOW|YELLOW|YELLOW|YELLOW|YELLOW|Electrode Disconnected");
+        ingestBtLine("ECG|0|1|1|4095|3.300|0|0|0|LEADS_OFF|0|WARNING|YELLOW|YELLOW|YELLOW|YELLOW|YELLOW|Electrode Disconnected");
       } else {
-        ingestStmLine("ECG|0|0|0|0|0.000|0|0|0|STANDBY|0|STANDBY|STANDBY|STANDBY|STANDBY|STANDBY|Standby (Ready)");
+        ingestBtLine("ECG|0|0|0|0|0.000|0|0|0|STANDBY|0|STANDBY|STANDBY|STANDBY|STANDBY|STANDBY|Standby (Ready)");
       }
     });
 
-    // Caregiver Gmail Follow-Up ("OK" Button)
     $("btnSendGmailOk").addEventListener("click", () => {
       const patientName = $("patientNameInput").value.trim();
       const followerGmail = $("followerGmailInput").value.trim();
@@ -1274,7 +1258,6 @@
         "--------------------------------------------------------------------";
     });
 
-    // Smooth canvas rendering loop driven by incoming waveform samples
     updateUI();
     drawChart();
 
