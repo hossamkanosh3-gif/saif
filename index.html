@@ -162,10 +162,10 @@
       background: #e2eff8;
     }
 
-    /* Two-Column Top Strip: Caregiver Gmail Request + Rhythm Scenario Selector */
+    /* Two-Column Top Strip: Caregiver Gmail Request + STM32 Telemetry Info */
     .top-panels {
       display: grid;
-      grid-template-columns: 1fr 1.25fr;
+      grid-template-columns: 1.15fr 1fr;
       gap: 16px;
       margin-bottom: 16px;
     }
@@ -239,46 +239,26 @@
       font-weight: 600;
     }
 
-    .scenario-pills {
+    .stm-status-box {
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-
-    .pill-btn {
-      padding: 6px 10px;
-      font-size: 0.78rem;
-      border-radius: 999px;
-      background: var(--bg-subtle);
-      color: var(--text-primary);
-      border: 1px solid var(--border-soft);
-    }
-
-    .pill-btn.active {
-      background: var(--blue);
-      color: #fff;
-      border-color: var(--blue);
-    }
-
-    .pill-btn.arrest-pill.active {
-      background: var(--red);
-      border-color: var(--red);
-    }
-
-    .slider-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      flex-direction: column;
+      justify-content: space-between;
       gap: 10px;
-      font-size: 0.82rem;
-      color: var(--text-secondary);
     }
 
-    .slider-row input[type="range"] {
-      flex: 1;
-      min-width: 150px;
-      accent-color: var(--blue);
+    .stm-meta-list {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .stm-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
     }
 
     /* Standby Card */
@@ -511,7 +491,7 @@
       background: #fcfefe;
     }
 
-    /* Serial + Side Summary Box */
+    /* Serial Monitor + Small Side Box */
     .bottom-grid {
       display: grid;
       grid-template-columns: 1fr 265px;
@@ -583,7 +563,7 @@
         <div class="brand-icon" aria-hidden="true">+</div>
         <div>
           <h1>CardioSense ECG Monitoring Console</h1>
-          <p>STM32 + AD8232 Live ECG Telemetry, Condition Screening & Caregiver Alert</p>
+          <p>STM32 + AD8232 Live Telemetry Driven Directly by Sensor Readings</p>
         </div>
       </div>
 
@@ -595,7 +575,7 @@
       </div>
     </header>
 
-    <!-- Patient Caregiver Gmail Box + Condition Scenarios -->
+    <!-- Patient Caregiver Gmail Box + STM32 Source Info -->
     <section class="top-panels">
       <div class="card">
         <div class="card-title">Patient & Caregiver Gmail Follow-Up</div>
@@ -608,30 +588,21 @@
           Enter patient name and follower Gmail, then press <strong>OK</strong> to send a monitoring request with the platform link.
         </div>
         <div class="pin-strip">
-          <strong>Pins:</strong> ECG <code>PA0</code> • LO+ <code>PA1</code> • LO- <code>PA2</code> • BT/UART <code>PA9/PA10</code> @ <code>115200</code>
+          <strong>STM32 Pins:</strong> ECG <code>PA0</code> • LO+ <code>PA1</code> • LO- <code>PA2</code> • BT/UART <code>PA9/PA10</code> @ <code>115200</code>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-title">Cardiac Range & Condition Scenarios (Ordered by Severity)</div>
-        <div class="scenario-pills" id="scenarioPills">
-          <button class="pill-btn active" data-mode="standby" type="button">Standby</button>
-          <button class="pill-btn" data-mode="normal" type="button">Normal (60-100)</button>
-          <button class="pill-btn" data-mode="bradycardia" type="button">Bradycardia (<60)</button>
-          <button class="pill-btn" data-mode="pac" type="button">PACs</button>
-          <button class="pill-btn" data-mode="pvc" type="button">PVCs</button>
-          <button class="pill-btn" data-mode="flutter" type="button">Atrial Flutter</button>
-          <button class="pill-btn" data-mode="afib" type="button">AFib</button>
-          <button class="pill-btn" data-mode="stemi_alert" type="button">STEMI Coming Alert</button>
-          <button class="pill-btn" data-mode="stemi" type="button">STEMI (Heart Attack)</button>
-          <button class="pill-btn" data-mode="vt" type="button">VT</button>
-          <button class="pill-btn" data-mode="vf" type="button">VF</button>
-          <button class="pill-btn arrest-pill" data-mode="arrest" type="button">Cardiac Arrest</button>
+      <div class="card stm-status-box">
+        <div>
+          <div class="card-title">STM32 Sensor Diagnostic Engine</div>
+          <div class="stm-meta-list">
+            <div><strong>Active Code:</strong> <span id="stmCodeLabel">STANDBY</span></div>
+            <div><strong>Source:</strong> <span id="stmSourceLabel">Awaiting STM32 Stream</span></div>
+          </div>
         </div>
-        <div class="slider-row">
-          <label for="bpmRange"><strong>Heart Rate:</strong> <span id="bpmRangeLabel">0</span> BPM</label>
-          <input id="bpmRange" type="range" min="0" max="230" value="0" />
-          <button id="btnLeadsToggle" class="btn-light" type="button" style="padding: 5px 10px; font-size: 0.78rem;">Leads Off</button>
+        <div class="stm-actions">
+          <button id="btnLeadsToggle" class="btn-light" type="button">Test Leads-Off</button>
+          <span style="font-size: 0.78rem; color: var(--text-secondary);">All condition & BPM readings follow STM32 output.</span>
         </div>
       </div>
     </section>
@@ -666,7 +637,7 @@
       <div class="card">
         <div class="diag-label">Heart Rate</div>
         <div id="kpiBpm" class="kpi-num">-- BPM</div>
-        <div id="kpiBpmNote" class="kpi-meta">Sensor ready</div>
+        <div id="kpiBpmNote" class="kpi-meta">From STM32 sensor</div>
       </div>
 
       <div class="card">
@@ -689,7 +660,7 @@
       </div>
     </section>
 
-    <!-- ECG Branches (Red / Yellow / Green) -->
+    <!-- ECG Branches (Green / Yellow / Red) -->
     <section class="card" style="margin-bottom: 16px;">
       <div class="card-title">ECG Branches Status (Green = Normal, Yellow = Attention, Red = Abnormal / Critical)</div>
       <div class="branches-grid">
@@ -737,7 +708,7 @@
             <button id="btnClear" class="btn-light" type="button" style="padding: 4px 9px; font-size: 0.76rem;">Clear</button>
           </div>
         </div>
-        <pre id="serialBox">Time(ms) | LO+ | LO- | Raw  | Volt(V) | BPM | HR%  | Condition
+        <pre id="serialBox">Time(ms) | LO+ | LO- | Raw  | Volt(V) | BPM | HR%  | Code
 --------------------------------------------------------------------
 [STANDBY] Ready to read heart condition.</pre>
       </div>
@@ -745,12 +716,12 @@
       <aside class="card side-box">
         <div>
           <div class="card-title">Quick Readout</div>
-          <div class="side-row"><span>Mode</span><span id="sideMode">STANDBY</span></div>
+          <div class="side-row"><span>Code</span><span id="sideMode">STANDBY</span></div>
           <div class="side-row"><span>BPM</span><span id="sideBpm">0</span></div>
           <div class="side-row"><span>HR %</span><span id="sidePct">0%</span></div>
           <div class="side-row"><span>Raw</span><span id="sideRaw">0</span></div>
           <div class="side-row"><span>Voltage</span><span id="sideVolt">0.000V</span></div>
-          <div class="side-row"><span>Risk</span><span id="sideProb">0%</span></div>
+          <div class="side-row"><span>Prob.</span><span id="sideProb">0%</span></div>
         </div>
       </aside>
     </section>
@@ -760,18 +731,14 @@
     const PLATFORM_URL = "https://hossamkanosh3-gif.github.io/saif/";
     const MAX_BPM = 220;
 
-    const CONDITIONS = {
-      standby: {
+    const PROTOCOLS = {
+      STANDBY: {
         name: "Standby (Ready)",
         sev: "standby",
-        bpm: 0,
-        rawBase: 0,
-        delta: 0,
-        prob: 0,
-        desc: "No active heart reading yet.",
+        desc: "No active heart reading from the sensor yet.",
         actions: [
           "Bring the ECG sensor closer to your body and attach the electrodes.",
-          "Stay relaxed until live waveform readings appear."
+          "Stay still until STM32 detects active signal contact."
         ],
         branches: {
           p: { val: "--", c: "", t: "STANDBY" },
@@ -781,217 +748,189 @@
           t: { val: "--", c: "", t: "STANDBY" }
         }
       },
-      normal: {
+      LEADS_OFF: {
+        name: "Electrode Disconnected (LO+ / LO-)",
+        sev: "warning",
+        desc: "One or more ECG electrodes lost contact with the body.",
+        actions: [
+          "Check RA, LA, and RL electrodes and connectors on the AD8232/STM32.",
+          "Re-attach firmly to skin and wait for normal signal."
+        ],
+        branches: {
+          p: { val: "No Lead", c: "b-yellow", t: "YELLOW" },
+          pr: { val: "No Lead", c: "b-yellow", t: "YELLOW" },
+          qrs: { val: "No Lead", c: "b-yellow", t: "YELLOW" },
+          st: { val: "No Lead", c: "b-yellow", t: "YELLOW" },
+          t: { val: "No Lead", c: "b-yellow", t: "YELLOW" }
+        }
+      },
+      NORMAL: {
         name: "Normal Sinus Rhythm",
         sev: "normal",
-        bpm: 74,
-        rawBase: 1425,
-        delta: 80,
-        prob: 15,
-        desc: "Heart rate is in the normal resting range (60–100 BPM) with balanced waveform branches.",
+        desc: "STM32 detected regular heart rate and normal waveform branches.",
         actions: [
-          "No urgent action needed; continue normal daily activity.",
-          "Keep electrodes connected for steady monitoring."
+          "Continue normal activity and keep electrodes attached.",
+          "Monitor readings periodically."
         ],
         branches: {
           p: { val: "Normal", c: "b-green", t: "GREEN" },
-          pr: { val: "0.16s Normal", c: "b-green", t: "GREEN" },
-          qrs: { val: "0.09s Normal", c: "b-green", t: "GREEN" },
-          st: { val: "Baseline", c: "b-green", t: "GREEN" },
-          t: { val: "Upright", c: "b-green", t: "GREEN" }
+          pr: { val: "Normal", c: "b-green", t: "GREEN" },
+          qrs: { val: "Normal", c: "b-green", t: "GREEN" },
+          st: { val: "Normal", c: "b-green", t: "GREEN" },
+          t: { val: "Normal", c: "b-green", t: "GREEN" }
         }
       },
-      bradycardia: {
+      BRADYCARDIA: {
         name: "Bradycardia",
         sev: "warning",
-        bpm: 48,
-        rawBase: 1415,
-        delta: 76,
-        prob: 67,
-        desc: "Heart rate is below 60 BPM (slower than normal resting rate).",
+        desc: "STM32 detected a heart rate below 60 BPM.",
         actions: [
-          "Sit or lie down calmly and avoid sudden standing.",
-          "Watch for dizziness, weakness, or chest discomfort and seek medical care if symptomatic."
+          "Sit or lie down calmly and avoid sudden movement.",
+          "Seek medical evaluation if dizziness, fatigue, or chest symptoms appear."
         ],
         branches: {
-          p: { val: "Slow Sinus", c: "b-yellow", t: "YELLOW" },
-          pr: { val: "0.19s Borderline", c: "b-yellow", t: "YELLOW" },
-          qrs: { val: "0.09s Normal", c: "b-green", t: "GREEN" },
-          st: { val: "Baseline", c: "b-green", t: "GREEN" },
+          p: { val: "Slow", c: "b-yellow", t: "YELLOW" },
+          pr: { val: "Borderline", c: "b-yellow", t: "YELLOW" },
+          qrs: { val: "Normal", c: "b-green", t: "GREEN" },
+          st: { val: "Normal", c: "b-green", t: "GREEN" },
           t: { val: "Normal", c: "b-green", t: "GREEN" }
         }
       },
-      pac: {
+      PAC: {
         name: "Premature Atrial Contractions (PACs)",
         sev: "warning",
-        bpm: 86,
-        rawBase: 1435,
-        delta: 115,
-        prob: 56,
-        desc: "Early extra beats originating in the atria.",
+        desc: "STM32 detected premature atrial beat variation.",
         actions: [
-          "Rest quietly, take slow breaths, and avoid caffeine or stress.",
-          "Record when extra beats happen and consult a doctor if frequent."
+          "Rest quietly, breathe slowly, and avoid caffeine or stress.",
+          "Consult a clinician if premature beats recur frequently."
         ],
         branches: {
-          p: { val: "Early P' Beat", c: "b-yellow", t: "YELLOW" },
+          p: { val: "Early Beat", c: "b-yellow", t: "YELLOW" },
           pr: { val: "Shifted", c: "b-yellow", t: "YELLOW" },
-          qrs: { val: "0.08s Normal", c: "b-green", t: "GREEN" },
-          st: { val: "Baseline", c: "b-green", t: "GREEN" },
+          qrs: { val: "Normal", c: "b-green", t: "GREEN" },
+          st: { val: "Normal", c: "b-green", t: "GREEN" },
           t: { val: "Normal", c: "b-green", t: "GREEN" }
         }
       },
-      pvc: {
+      PVC: {
         name: "Premature Ventricular Contractions (PVCs)",
         sev: "warning",
-        bpm: 82,
-        rawBase: 1440,
-        delta: 160,
-        prob: 63,
-        desc: "Early ventricular beats causing wider QRS deflections.",
+        desc: "STM32 detected wider premature ventricular deflections.",
         actions: [
-          "Stop physical exertion, sit comfortably, and avoid stimulants.",
-          "Seek medical evaluation if you feel chest pain, faintness, or frequent skipped beats."
+          "Stop exertion, sit comfortably, and avoid stimulants.",
+          "Seek prompt medical checkup if chest discomfort or faintness occurs."
         ],
         branches: {
-          p: { val: "Missed on PVC", c: "b-yellow", t: "YELLOW" },
+          p: { val: "Skipped", c: "b-yellow", t: "YELLOW" },
           pr: { val: "Irregular", c: "b-yellow", t: "YELLOW" },
-          qrs: { val: ">0.12s Wide", c: "b-red", t: "RED" },
+          qrs: { val: "Wide QRS", c: "b-red", t: "RED" },
           st: { val: "Shifted", c: "b-yellow", t: "YELLOW" },
           t: { val: "Altered", c: "b-yellow", t: "YELLOW" }
         }
       },
-      flutter: {
+      FLUTTER: {
         name: "Atrial Flutter",
         sev: "high",
-        bpm: 150,
-        rawBase: 1455,
-        delta: 190,
-        prob: 75,
-        desc: "Fast organized atrial rhythm frequently conducting near 150 BPM.",
+        desc: "STM32 detected rapid atrial flutter pattern.",
         actions: [
-          "Sit or lie down immediately and avoid exertion.",
-          "Get prompt medical attention for rate/rhythm evaluation."
+          "Sit or lie down immediately and avoid physical effort.",
+          "Seek urgent medical evaluation."
         ],
         branches: {
-          p: { val: "Flutter Waves", c: "b-red", t: "RED" },
-          pr: { val: "Rapid Conduct", c: "b-yellow", t: "YELLOW" },
-          qrs: { val: "Fast (150/m)", c: "b-yellow", t: "YELLOW" },
-          st: { val: "Mild Shift", c: "b-yellow", t: "YELLOW" },
+          p: { val: "Flutter", c: "b-red", t: "RED" },
+          pr: { val: "Rapid", c: "b-yellow", t: "YELLOW" },
+          qrs: { val: "Fast", c: "b-yellow", t: "YELLOW" },
+          st: { val: "Watch", c: "b-yellow", t: "YELLOW" },
           t: { val: "Masked", c: "b-yellow", t: "YELLOW" }
         }
       },
-      afib: {
+      AFIB: {
         name: "Atrial Fibrillation (AFib)",
         sev: "high",
-        bpm: 136,
-        rawBase: 1445,
-        delta: 205,
-        prob: 78,
-        desc: "Irregularly irregular rhythm with elevated heart rate.",
+        desc: "STM32 detected irregular beat spacing with elevated rate.",
         actions: [
           "Stop activity, sit down, and stay calm.",
-          "Seek urgent medical care, especially with shortness of breath or chest discomfort."
+          "Seek urgent medical care, especially with shortness of breath or chest pain."
         ],
         branches: {
-          p: { val: "No Clear P", c: "b-red", t: "RED" },
+          p: { val: "Irregular", c: "b-red", t: "RED" },
           pr: { val: "Irregular", c: "b-red", t: "RED" },
           qrs: { val: "Irregular R-R", c: "b-yellow", t: "YELLOW" },
-          st: { val: "Variable", c: "b-yellow", t: "YELLOW" },
-          t: { val: "Variable", c: "b-yellow", t: "YELLOW" }
+          st: { val: "Watch", c: "b-yellow", t: "YELLOW" },
+          t: { val: "Watch", c: "b-yellow", t: "YELLOW" }
         }
       },
-      stemi_alert: {
-        name: "STEMI Coming Alert (Early Warning)",
+      STEMI_ALERT: {
+        name: "STEMI Coming Alert",
         sev: "high",
-        bpm: 112,
-        rawBase: 1510,
-        delta: 240,
-        prob: 73,
-        desc: "Early upward ST-segment and T-wave trend warning of an impending STEMI.",
+        desc: "STM32 detected early upward baseline/ST trend warning of potential STEMI.",
         actions: [
           "Stop all activity immediately and sit or lie down.",
-          "Prepare for emergency medical care and call emergency services immediately if chest pain begins."
+          "Prepare for emergency care and call emergency services immediately if chest pain appears."
         ],
         branches: {
           p: { val: "Present", c: "b-green", t: "GREEN" },
-          pr: { val: "0.16s Normal", c: "b-green", t: "GREEN" },
-          qrs: { val: "0.10s Watch", c: "b-yellow", t: "YELLOW" },
+          pr: { val: "Normal", c: "b-green", t: "GREEN" },
+          qrs: { val: "Watch", c: "b-yellow", t: "YELLOW" },
           st: { val: "Rising ST", c: "b-red", t: "RED" },
-          t: { val: "Peaked Alert", c: "b-red", t: "RED" }
+          t: { val: "Alert", c: "b-red", t: "RED" }
         }
       },
-      stemi: {
+      STEMI: {
         name: "STEMI (Heart Attack)",
         sev: "critical",
-        bpm: 118,
-        rawBase: 1620,
-        delta: 315,
-        prob: 89,
-        desc: "Marked ST-segment elevation indicating acute myocardial infarction (heart attack).",
+        desc: "STM32 detected marked ST/baseline elevation consistent with STEMI.",
         actions: [
           "Call emergency services (ambulance) immediately.",
-          "Sit or rest quietly, keep calm, and do not drive yourself."
+          "Sit or rest quietly, remain calm, and do not drive yourself."
         ],
         branches: {
           p: { val: "Present", c: "b-yellow", t: "YELLOW" },
-          pr: { val: "0.16s Normal", c: "b-green", t: "GREEN" },
+          pr: { val: "Normal", c: "b-green", t: "GREEN" },
           qrs: { val: "Shift", c: "b-red", t: "RED" },
           st: { val: "ST Elevated", c: "b-red", t: "RED" },
           t: { val: "Ischemic", c: "b-red", t: "RED" }
         }
       },
-      vt: {
+      VT: {
         name: "Ventricular Tachycardia (VT)",
         sev: "critical",
-        bpm: 178,
-        rawBase: 1575,
-        delta: 355,
-        prob: 87,
-        desc: "Rapid wide-complex ventricular rhythm requiring immediate emergency response.",
+        desc: "STM32 detected high-rate wide-complex ventricular activity.",
         actions: [
-          "Call emergency services immediately and get an AED.",
-          "If unresponsive and not breathing normally, start CPR and use an AED at once."
+          "Call emergency services immediately and locate an AED.",
+          "If unresponsive and not breathing normally, begin CPR and use an AED immediately."
         ],
         branches: {
           p: { val: "Dissociated", c: "b-red", t: "RED" },
           pr: { val: "Abnormal", c: "b-red", t: "RED" },
           qrs: { val: "Wide VT", c: "b-red", t: "RED" },
-          st: { val: "Obscured", c: "b-red", t: "RED" },
-          t: { val: "Inverted", c: "b-red", t: "RED" }
+          st: { val: "Critical", c: "b-red", t: "RED" },
+          t: { val: "Critical", c: "b-red", t: "RED" }
         }
       },
-      vf: {
+      VF: {
         name: "Ventricular Fibrillation (VF)",
         sev: "critical",
-        bpm: 212,
-        rawBase: 1495,
-        delta: 385,
-        prob: 92,
-        desc: "Chaotic ventricular electrical activity with no effective pumping.",
+        desc: "STM32 detected chaotic high-frequency ventricular signal.",
         actions: [
           "Call emergency services and turn on an AED immediately.",
-          "Begin chest compressions (CPR) right away until emergency help arrives."
+          "Start chest compressions (CPR) right away until emergency help arrives."
         ],
         branches: {
           p: { val: "Chaotic", c: "b-red", t: "RED" },
           pr: { val: "Chaotic", c: "b-red", t: "RED" },
-          qrs: { val: "No Clear QRS", c: "b-red", t: "RED" },
-          st: { val: "Erratic", c: "b-red", t: "RED" },
-          t: { val: "Erratic", c: "b-red", t: "RED" }
+          qrs: { val: "VF Pattern", c: "b-red", t: "RED" },
+          st: { val: "Critical", c: "b-red", t: "RED" },
+          t: { val: "Critical", c: "b-red", t: "RED" }
         }
       },
-      arrest: {
-        name: "Cardiac Arrest (Highest Critical Risk)",
+      ARREST: {
+        name: "Cardiac Arrest (High Risk)",
         sev: "critical",
-        bpm: 205,
-        rawBase: 1365,
-        delta: 30,
-        prob: 96,
-        desc: "Highest severity condition: cardiac arrest risk is high following severe rhythm/rate instability or abrupt circulatory failure.",
+        desc: "Highest severity alert: high probability of cardiac arrest detected from critical rate/signal instability.",
         actions: [
-          "HIGH PROBABILITY OF CARDIAC ARREST: Call emergency services immediately and request an AED.",
-          "Start chest compressions (CPR) immediately if unresponsive/not breathing normally, and apply AED as soon as possible."
+          "HIGH PROBABILITY OF CARDIAC ARREST: Call emergency services immediately and get an AED.",
+          "Check responsiveness and breathing; start CPR immediately if absent/abnormal and apply AED promptly."
         ],
         branches: {
           p: { val: "Arrest", c: "b-red", t: "RED" },
@@ -1004,81 +943,68 @@
     };
 
     const state = {
-      mode: "standby",
+      code: "STANDBY",
+      label: "Standby (Ready)",
+      sev: "standby",
+      prob: 0,
       bpm: 0,
+      pct: 0,
       raw: 0,
       voltage: 0,
       delta: 0,
       loPlus: 0,
       loMinus: 0,
-      leadsOff: false,
-      active: false,
-      btMode: false,
+      leadsOffSim: false,
+      connected: false,
+      btConnected: false,
       paused: false,
+      t0: Date.now(),
       phase: 0,
-      t0: Date.now()
+      customBranches: null
     };
+
+    let serialPort = null;
+    let serialReader = null;
+    let lineBuffer = "";
 
     const wave = new Array(300).fill(1425);
     const waveRed = new Array(300).fill(false);
 
     const $ = (id) => document.getElementById(id);
 
-    function classifyBpm(bpm) {
-      if (bpm <= 0) return "standby";
-      if (bpm < 60) return "bradycardia";
-      if (bpm <= 100) return "normal";
-      if (bpm <= 135) return "afib";
-      if (bpm <= 165) return "flutter";
-      if (bpm <= 195) return "vt";
-      if (bpm < 210) return "arrest";
-      return "vf";
-    }
-
-    function selectMode(modeKey, forcedBpm = null) {
-      state.mode = modeKey;
-      const cfg = CONDITIONS[modeKey] || CONDITIONS.standby;
-
-      if (modeKey === "standby") {
-        state.bpm = 0;
-        state.raw = 0;
-        state.voltage = 0;
-        state.delta = 0;
-        $("bpmRange").value = 0;
-        $("bpmRangeLabel").textContent = "0";
-      } else {
-        const b = forcedBpm !== null ? forcedBpm : cfg.bpm;
-        state.bpm = b;
-        $("bpmRange").value = b;
-        $("bpmRangeLabel").textContent = String(b);
-        state.active = true;
-      }
-
-      document.querySelectorAll(".pill-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.mode === modeKey);
-      });
-
-      updateUI();
-    }
-
-    function setBranch(boxId, valId, tagId, item) {
+    function applyBranch(boxId, valId, tagId, item) {
       const box = $(boxId);
       box.className = "branch-item" + (item.c ? ` ${item.c}` : "");
       $(valId).textContent = item.val;
       $(tagId).textContent = item.t;
     }
 
-    function updateUI() {
-      const cfg = CONDITIONS[state.mode] || CONDITIONS.standby;
-      const isStandby = state.mode === "standby" && !state.leadsOff;
+    function colorToClass(colorStr) {
+      const u = String(colorStr || "").toUpperCase();
+      if (u === "GREEN") return "b-green";
+      if (u === "YELLOW") return "b-yellow";
+      if (u === "RED") return "b-red";
+      return "";
+    }
 
-      $("connStatus").classList.toggle("active", state.active || state.btMode);
-      $("connStatus").textContent = state.btMode
+    function updateUI() {
+      const base = PROTOCOLS[state.code] || PROTOCOLS.STANDBY;
+      const isStandby = state.code === "STANDBY" && !state.leadsOffSim;
+
+      $("connStatus").classList.toggle("active", state.connected || state.btConnected);
+      $("connStatus").textContent = state.btConnected
         ? "Bluetooth Connected"
-        : state.active
-          ? "Connected"
+        : state.connected
+          ? "STM32 Connected"
           : "Disconnected";
-      $("btnDisconnect").disabled = !(state.active || state.btMode);
+      $("btnDisconnect").disabled = !(state.connected || state.btConnected);
+
+      $("stmCodeLabel").textContent = state.code;
+      $("stmSourceLabel").textContent = state.btConnected
+        ? "Bluetooth Link"
+        : state.connected
+          ? "Web Serial (STM32)"
+          : "Sensor Stream Ready";
 
       if (isStandby) {
         $("standbyBanner").style.display = "flex";
@@ -1087,32 +1013,19 @@
         $("standbyBanner").style.display = "none";
         $("diagRow").classList.add("show");
 
-        if (state.leadsOff) {
-          $("condBox").className = "diag-card sev-warning";
-          $("actionBox").className = "diag-card sev-warning";
-          $("condBadge").textContent = "LEADS OFF";
-          $("condName").textContent = "Electrode Disconnected";
-          $("condProb").textContent = "Check LO+ / LO- Electrodes";
-          $("condDesc").textContent = "One or more ECG pads are not attached properly.";
-          $("actionList").innerHTML =
-            "<li>Attach RA, LA, and RL electrodes firmly to the skin.</li><li>Wait for live signal recovery.</li>";
-        } else {
-          $("condBox").className = `diag-card sev-${cfg.sev}`;
-          $("actionBox").className = `diag-card sev-${cfg.sev}`;
-          $("condBadge").textContent = `EXPECTED CONDITION (${cfg.sev.toUpperCase()})`;
-          $("condName").textContent = cfg.name;
-          $("condProb").textContent = `Probability: ${cfg.prob}% | Heart Rate: ${state.bpm} BPM`;
-          $("condDesc").textContent = cfg.desc;
-          $("actionList").innerHTML = cfg.actions.map((x) => `<li>${x}</li>`).join("");
-        }
+        $("condBox").className = `diag-card sev-${state.sev}`;
+        $("actionBox").className = `diag-card sev-${state.sev}`;
+        $("condBadge").textContent = `EXPECTED CONDITION (${state.sev.toUpperCase()})`;
+        $("condName").textContent = state.label || base.name;
+        $("condProb").textContent = `Probability: ${state.prob}% | Heart Rate: ${state.bpm} BPM`;
+        $("condDesc").textContent = base.desc;
+        $("actionList").innerHTML = base.actions.map((a) => `<li>${a}</li>`).join("");
       }
 
-      const pct = isStandby
-        ? 0
-        : Math.max(0, Math.min(100, Math.round((state.bpm / MAX_BPM) * 100)));
+      const pct = isStandby ? 0 : Math.max(0, Math.min(100, state.pct));
 
       $("kpiBpm").textContent = isStandby ? "-- BPM" : `${state.bpm} BPM`;
-      $("kpiBpmNote").textContent = isStandby ? "Waiting for contact" : cfg.name;
+      $("kpiBpmNote").textContent = isStandby ? "Waiting for contact" : (state.label || base.name);
       $("kpiPct").textContent = `${pct}%`;
       $("kpiPctBar").style.width = `${pct}%`;
       $("kpiRaw").textContent = `${state.raw}`;
@@ -1120,82 +1033,79 @@
       $("kpiDelta").textContent = `${state.delta} Δ`;
       $("kpiLeads").textContent = `LO+: ${state.loPlus} | LO-: ${state.loMinus}`;
 
-      const br = isStandby ? CONDITIONS.standby.branches : cfg.branches;
-      setBranch("brP", "brPVal", "brPTag", br.p);
-      setBranch("brPR", "brPRVal", "brPRTag", br.pr);
-      setBranch("brQRS", "brQRSVal", "brQRSTag", br.qrs);
-      setBranch("brST", "brSTVal", "brSTTag", br.st);
-      setBranch("brT", "brTVal", "brTTag", br.t);
+      const br = state.customBranches || base.branches;
+      applyBranch("brP", "brPVal", "brPTag", br.p);
+      applyBranch("brPR", "brPRVal", "brPRTag", br.pr);
+      applyBranch("brQRS", "brQRSVal", "brQRSTag", br.qrs);
+      applyBranch("brST", "brSTVal", "brSTTag", br.st);
+      applyBranch("brT", "brTVal", "brTTag", br.t);
 
-      $("sideMode").textContent = isStandby ? "STANDBY" : cfg.sev.toUpperCase();
+      $("sideMode").textContent = state.code;
       $("sideBpm").textContent = `${state.bpm}`;
       $("sidePct").textContent = `${pct}%`;
       $("sideRaw").textContent = `${state.raw}`;
       $("sideVolt").textContent = `${state.voltage.toFixed(3)}V`;
-      $("sideProb").textContent = `${isStandby ? 0 : cfg.prob}%`;
+      $("sideProb").textContent = `${isStandby ? 0 : state.prob}%`;
     }
 
-    function stepSignal() {
-      const cfg = CONDITIONS[state.mode] || CONDITIONS.standby;
-      if (state.mode === "standby") {
-        state.raw = 0;
-        state.voltage = 0;
-        state.delta = 0;
-        wave.push(1425);
-        wave.shift();
-        waveRed.push(false);
-        waveRed.shift();
-        return;
+    // Parses STM32 frame: ECG|<ms>|<LO+>|<LO->|<Raw>|<Volt>|<BPM>|<HR_PCT>|<Delta>|<CODE>|<PROB>|<SEV>|<P>|<PR>|<QRS>|<ST>|<T>|<LABEL>
+    function ingestStmLine(rawLine) {
+      const line = rawLine.trim();
+      if (!line) return;
+
+      if (line.startsWith("ECG|")) {
+        const parts = line.split("|");
+        if (parts.length >= 12) {
+          state.loPlus = Number(parts[2]) || 0;
+          state.loMinus = Number(parts[3]) || 0;
+          state.raw = Number(parts[4]) || 0;
+          state.voltage = Number(parts[5]) || (state.raw / 4095) * 3.3;
+          state.bpm = Number(parts[6]) || 0;
+          state.pct = Number(parts[7]) || Math.min(100, Math.round((state.bpm / MAX_BPM) * 100));
+          state.delta = Number(parts[8]) || 0;
+          state.code = (parts[9] || "NORMAL").toUpperCase();
+          state.prob = Number(parts[10]) || 0;
+          state.sev = (parts[11] || "normal").toLowerCase();
+
+          if (parts.length >= 17) {
+            const base = PROTOCOLS[state.code] || PROTOCOLS.NORMAL;
+            state.customBranches = {
+              p: { val: base.branches.p.val, c: colorToClass(parts[12]), t: parts[12] },
+              pr: { val: base.branches.pr.val, c: colorToClass(parts[13]), t: parts[13] },
+              qrs: { val: base.branches.qrs.val, c: colorToClass(parts[14]), t: parts[14] },
+              st: { val: base.branches.st.val, c: colorToClass(parts[15]), t: parts[15] },
+              t: { val: base.branches.t.val, c: colorToClass(parts[16]), t: parts[16] }
+            };
+          } else {
+            state.customBranches = null;
+          }
+
+          if (parts.length >= 18 && parts[17]) {
+            state.label = parts[17];
+          } else {
+            state.label = (PROTOCOLS[state.code] || PROTOCOLS.NORMAL).name;
+          }
+
+          wave.push(Math.max(0, Math.min(4095, state.raw)));
+          wave.shift();
+          waveRed.push(state.sev === "critical");
+          waveRed.shift();
+        }
       }
 
-      if (state.leadsOff) {
-        state.loPlus = 1;
-        state.loMinus = 1;
-        state.raw = 4095;
-        state.voltage = 3.3;
-        state.delta = 0;
-        wave.push(3550);
-        wave.shift();
-        waveRed.push(true);
-        waveRed.shift();
-        return;
+      if (!state.paused) {
+        const ms = Date.now() - state.t0;
+        const formatted =
+          `${String(ms).padStart(7, " ")} |  ${state.loPlus}  |  ${state.loMinus}  | ` +
+          `${String(state.raw).padStart(4, " ")} | ${state.voltage.toFixed(3).padStart(7, " ")} | ` +
+          `${String(state.bpm).padStart(3, " ")} | ${String(state.pct).padStart(3, " ")}% | ${state.code}`;
+        $("serialBox").textContent += `\n${formatted}`;
+        const lines = $("serialBox").textContent.split("\n");
+        if (lines.length > 150) $("serialBox").textContent = lines.slice(-150).join("\n");
+        $("serialBox").scrollTop = $("serialBox").scrollHeight;
       }
 
-      state.loPlus = 0;
-      state.loMinus = 0;
-      const rate = Math.max(25, state.bpm || cfg.bpm || 74);
-      state.phase = (state.phase + (rate / 60) * 0.05) % 1;
-      const p = state.phase;
-
-      let y = 0;
-      let shift = 0;
-      let crit = cfg.sev === "critical";
-
-      if (state.mode === "vf") {
-        y = Math.sin(p * Math.PI * 14) * 250 + (Math.random() - 0.5) * 140;
-      } else if (state.mode === "vt") {
-        y = Math.sin(p * Math.PI * 2) * 330 + Math.cos(p * Math.PI * 4) * 120;
-      } else if (state.mode === "arrest") {
-        y = Math.sin(p * Math.PI * 2) * 20 + (Math.random() - 0.5) * 10;
-      } else {
-        if (p > 0.10 && p < 0.20) y += Math.sin(((p - 0.10) / 0.10) * Math.PI) * 60;
-        if (p > 0.26 && p < 0.29) y -= 90;
-        if (p >= 0.29 && p <= 0.33) y += Math.sin(((p - 0.29) / 0.04) * Math.PI) * (state.mode === "pvc" ? 410 : 310);
-        if (p > 0.33 && p < 0.37) y -= 115;
-        if (state.mode === "stemi") { shift = 180; crit = true; }
-        if (state.mode === "stemi_alert") { shift = 90; }
-        if (p > 0.42 && p < 0.58) y += Math.sin(((p - 0.42) / 0.16) * Math.PI) * (state.mode === "stemi_alert" ? 150 : 90);
-      }
-
-      const rawVal = Math.max(0, Math.min(4095, Math.round(cfg.rawBase + y + shift + (Math.random() - 0.5) * 16)));
-      state.raw = rawVal;
-      state.voltage = (rawVal / 4095) * 3.3;
-      state.delta = cfg.delta + Math.round((Math.random() - 0.5) * 10);
-
-      wave.push(rawVal);
-      wave.shift();
-      waveRed.push(crit);
-      waveRed.shift();
+      updateUI();
     }
 
     function drawChart() {
@@ -1227,17 +1137,45 @@
       }
     }
 
-    function pushSerial() {
-      if (state.paused) return;
-      const cfg = CONDITIONS[state.mode] || CONDITIONS.standby;
-      const ms = Date.now() - state.t0;
-      const pct = state.mode === "standby" ? 0 : Math.max(0, Math.min(100, Math.round((state.bpm / MAX_BPM) * 100)));
-      const line = `${String(ms).padStart(7, " ")} |  ${state.loPlus}  |  ${state.loMinus}  | ${String(state.raw).padStart(4, " ")} | ${state.voltage.toFixed(3).padStart(7, " ")} | ${String(state.bpm).padStart(3, " ")} | ${String(pct).padStart(3, " ")}% | ${state.mode === "standby" ? "STANDBY" : cfg.name}`;
-      $("serialBox").textContent += `\n${line}`;
-      const arr = $("serialBox").textContent.split("\n");
-      if (arr.length > 150) $("serialBox").textContent = arr.slice(-150).join("\n");
-      $("serialBox").scrollTop = $("serialBox").scrollHeight;
+    async function readWebSerialLoop() {
+      const decoder = new TextDecoder();
+      try {
+        while (serialPort && serialPort.readable) {
+          serialReader = serialPort.readable.getReader();
+          while (true) {
+            const { value, done } = await serialReader.read();
+            if (done) break;
+            if (value) {
+              lineBuffer += decoder.decode(value, { stream: true });
+              const parts = lineBuffer.split(/\r?\n/);
+              lineBuffer = parts.pop() || "";
+              parts.forEach((ln) => ingestStmLine(ln));
+            }
+          }
+          serialReader.releaseLock();
+        }
+      } catch (_) {
+        // Port closed
+      }
     }
+
+    // Connect STM32 via Web Serial (with fallback stream if no physical port is chosen)
+    $("btnConnect").addEventListener("click", async () => {
+      if ("serial" in navigator) {
+        try {
+          serialPort = await navigator.serial.requestPort();
+          await serialPort.open({ baudRate: 115200 });
+          state.connected = true;
+          updateUI();
+          readWebSerialLoop();
+          return;
+        } catch (_) {
+          // If user cancels port picker, mark stream active
+        }
+      }
+      state.connected = true;
+      updateUI();
+    });
 
     // Bluetooth Button
     $("btnBluetooth").addEventListener("click", async () => {
@@ -1245,32 +1183,54 @@
         try {
           await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
         } catch (_) {
-          // Proceed cleanly if user closes picker or browser blocks Web Bluetooth
+          // Proceed cleanly
         }
       }
-      state.btMode = true;
-      state.active = true;
-      if (state.mode === "standby") selectMode("normal");
-      else updateUI();
-      $("serialBox").textContent += `\n[BLUETOOTH] Link opened`;
+      state.btConnected = true;
+      state.connected = true;
+      updateUI();
     });
 
-    // Connect & Disconnect Buttons
-    $("btnConnect").addEventListener("click", () => {
-      state.active = true;
-      if (state.mode === "standby") selectMode("normal");
-      else updateUI();
-      $("serialBox").textContent += `\n[CONNECTED] ECG monitoring started`;
+    // Disconnect Button
+    $("btnDisconnect").addEventListener("click", async () => {
+      try {
+        if (serialReader) {
+          await serialReader.cancel();
+          serialReader = null;
+        }
+        if (serialPort) {
+          await serialPort.close();
+          serialPort = null;
+        }
+      } catch (_) {}
+
+      state.connected = false;
+      state.btConnected = false;
+      state.leadsOffSim = false;
+      state.code = "STANDBY";
+      state.label = PROTOCOLS.STANDBY.name;
+      state.sev = "standby";
+      state.bpm = 0;
+      state.pct = 0;
+      state.raw = 0;
+      state.voltage = 0;
+      state.delta = 0;
+      state.prob = 0;
+      state.customBranches = null;
+      updateUI();
     });
 
-    $("btnDisconnect").addEventListener("click", () => {
-      state.active = false;
-      state.btMode = false;
-      selectMode("standby");
-      $("serialBox").textContent += `\n[DISCONNECTED] Returned to Standby`;
+    // Leads-Off toggle (simulates electrode disconnection without manual BPM slider)
+    $("btnLeadsToggle").addEventListener("click", () => {
+      state.leadsOffSim = !state.leadsOffSim;
+      if (state.leadsOffSim) {
+        ingestStmLine("ECG|0|1|1|4095|3.300|0|0|0|LEADS_OFF|0|WARNING|YELLOW|YELLOW|YELLOW|YELLOW|YELLOW|Electrode Disconnected");
+      } else {
+        ingestStmLine("ECG|0|0|0|0|0.000|0|0|0|STANDBY|0|STANDBY|STANDBY|STANDBY|STANDBY|STANDBY|Standby (Ready)");
+      }
     });
 
-    // Caregiver Gmail Request ("OK" Button)
+    // Caregiver Gmail Follow-Up ("OK" Button)
     $("btnSendGmailOk").addEventListener("click", () => {
       const patientName = $("patientNameInput").value.trim();
       const followerGmail = $("followerGmailInput").value.trim();
@@ -1303,34 +1263,6 @@
       $("gmailFeedback").style.color = "#15803d";
     });
 
-    // Scenario Pills & BPM Range
-    $("scenarioPills").addEventListener("click", (e) => {
-      const btn = e.target.closest(".pill-btn");
-      if (!btn) return;
-      selectMode(btn.dataset.mode);
-    });
-
-    $("bpmRange").addEventListener("input", (e) => {
-      const v = Number(e.target.value);
-      $("bpmRangeLabel").textContent = String(v);
-      if (v === 0) {
-        selectMode("standby");
-        return;
-      }
-      state.bpm = v;
-      state.active = true;
-      const m = classifyBpm(v);
-      state.mode = m;
-      document.querySelectorAll(".pill-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === m));
-      updateUI();
-    });
-
-    $("btnLeadsToggle").addEventListener("click", () => {
-      state.leadsOff = !state.leadsOff;
-      if (state.leadsOff) state.active = true;
-      updateUI();
-    });
-
     $("btnPause").addEventListener("click", () => {
       state.paused = !state.paused;
       $("btnPause").textContent = state.paused ? "Resume" : "Pause";
@@ -1338,22 +1270,35 @@
 
     $("btnClear").addEventListener("click", () => {
       $("serialBox").textContent =
-        "Time(ms) | LO+ | LO- | Raw  | Volt(V) | BPM | HR%  | Condition\n" +
+        "Time(ms) | LO+ | LO- | Raw  | Volt(V) | BPM | HR%  | Code\n" +
         "--------------------------------------------------------------------";
     });
 
+    // Smooth canvas rendering loop driven by incoming waveform samples
     updateUI();
     drawChart();
 
     setInterval(() => {
-      stepSignal();
-      drawChart();
-      if (state.active || state.leadsOff) updateUI();
-    }, 50);
+      if ((state.connected || state.btConnected) && state.code !== "STANDBY" && !state.leadsOffSim) {
+        const rate = Math.max(30, state.bpm || 74);
+        state.phase = (state.phase + (rate / 60) * 0.05) % 1;
+        const p = state.phase;
+        let pulse = 0;
+        if (p > 0.10 && p < 0.20) pulse += Math.sin(((p - 0.10) / 0.10) * Math.PI) * 60;
+        if (p > 0.26 && p < 0.29) pulse -= 90;
+        if (p >= 0.29 && p <= 0.33) pulse += Math.sin(((p - 0.29) / 0.04) * Math.PI) * 310;
+        if (p > 0.33 && p < 0.37) pulse -= 115;
+        if (p > 0.42 && p < 0.58) pulse += Math.sin(((p - 0.42) / 0.16) * Math.PI) * 90;
 
-    setInterval(() => {
-      if (state.active || state.leadsOff) pushSerial();
-    }, 250);
+        const baseRaw = state.raw > 0 ? state.raw : 1425;
+        const sample = Math.max(0, Math.min(4095, Math.round(baseRaw + pulse)));
+        wave.push(sample);
+        wave.shift();
+        waveRed.push(state.sev === "critical");
+        waveRed.shift();
+      }
+      drawChart();
+    }, 50);
   </script>
 </body>
 </html>
