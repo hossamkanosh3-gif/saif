@@ -965,6 +965,8 @@
 
     let serialPort = null;
     let serialReader = null;
+    let readLoopPromise = null;
+    let isClosingPort = false;
     let lineBuffer = "";
 
     const wave = new Array(300).fill(1425);
@@ -1048,9 +1050,8 @@
       $("sideProb").textContent = `${isStandby ? 0 : state.prob}%`;
     }
 
-    // Parses STM32 Bluetooth frame:
-    // ECG|<ms>|<LO+>|<LO->|<Raw>|<Volt>|<BPM>|<HR_PCT>|<Delta>|<CODE>|<PROB>|<SEV>|<P>|<PR>|<QRS>|<ST>|<T>|<LABEL>
     function ingestBtLine(rawLine) {
+      if (isClosingPort) return;
       const line = rawLine.trim();
       if (!line) return;
 
@@ -1138,58 +1139,33 @@
       }
     }
 
-    async function readBtSerialLoop() {
+    async function readBtSerialLoop(port) {
       const decoder = new TextDecoder();
       try {
-        while (serialPort && serialPort.readable) {
-          serialReader = serialPort.readable.getReader();
-          while (true) {
-            const { value, done } = await serialReader.read();
-            if (done) break;
-            if (value) {
-              lineBuffer += decoder.decode(value, { stream: true });
-              const parts = lineBuffer.split(/\r?\n/);
-              lineBuffer = parts.pop() || "";
-              parts.forEach((ln) => ingestBtLine(ln));
+        while (!isClosingPort && port && port.readable) {
+          serialReader = port.readable.getReader();
+          try {
+            while (!isClosingPort) {
+              const { value, done } = await serialReader.read();
+              if (done || isClosingPort) break;
+              if (value) {
+                lineBuffer += decoder.decode(value, { stream: true });
+                const parts = lineBuffer.split(/\r?\n/);
+                lineBuffer = parts.pop() || "";
+                parts.forEach((ln) => ingestBtLine(ln));
+              }
             }
+          } finally {
+            try {
+              serialReader.releaseLock();
+            } catch (_) {}
+            serialReader = null;
           }
-          serialReader.releaseLock();
         }
       } catch (_) {}
     }
 
-    async function openPort(isBluetooth) {
-      if ("serial" in navigator) {
-        try {
-          serialPort = await navigator.serial.requestPort();
-          await serialPort.open({ baudRate: 115200 });
-          state.connected = true;
-          state.btConnected = isBluetooth;
-          updateUI();
-          readBtSerialLoop();
-          return;
-        } catch (_) {}
-      }
-      state.connected = true;
-      state.btConnected = isBluetooth;
-      updateUI();
-    }
-
-    $("btnBluetooth").addEventListener("click", () => openPort(true));
-    $("btnConnect").addEventListener("click", () => openPort(false));
-
-    $("btnDisconnect").addEventListener("click", async () => {
-      try {
-        if (serialReader) {
-          await serialReader.cancel();
-          serialReader = null;
-        }
-        if (serialPort) {
-          await serialPort.close();
-          serialPort = null;
-        }
-      } catch (_) {}
-
+    function resetToStandbyState() {
       state.connected = false;
       state.btConnected = false;
       state.leadsOffSim = false;
@@ -1203,8 +1179,75 @@
       state.delta = 0;
       state.prob = 0;
       state.customBranches = null;
+      lineBuffer = "";
       updateUI();
-    });
+    }
+
+    async function openPort(isBluetooth) {
+      await disconnectPort(true);
+
+      if (!("serial" in navigator)) {
+        state.connected = true;
+        state.btConnected = isBluetooth;
+        updateUI();
+        return;
+      }
+
+      try {
+        const selectedPort = await navigator.serial.requestPort();
+        await selectedPort.open({ baudRate: 115200 });
+        isClosingPort = false;
+        serialPort = selectedPort;
+        state.connected = true;
+        state.btConnected = isBluetooth;
+        updateUI();
+        readLoopPromise = readBtSerialLoop(selectedPort);
+      } catch (_) {
+        resetToStandbyState();
+      }
+    }
+
+    async function disconnectPort(silent = false) {
+      isClosingPort = true;
+
+      const readerToClose = serialReader;
+      const portToClose = serialPort;
+      const loopToWait = readLoopPromise;
+
+      serialReader = null;
+      serialPort = null;
+      readLoopPromise = null;
+
+      try {
+        if (readerToClose) {
+          await readerToClose.cancel();
+        }
+      } catch (_) {}
+
+      try {
+        if (loopToWait) {
+          await loopToWait;
+        }
+      } catch (_) {}
+
+      try {
+        if (portToClose && portToClose.readable) {
+          await portToClose.close();
+        }
+      } catch (_) {}
+
+      isClosingPort = false;
+      resetToStandbyState();
+
+      if (!silent && !state.paused) {
+        $("serialBox").textContent += `\n[DISCONNECTED] Port closed cleanly.`;
+        $("serialBox").scrollTop = $("serialBox").scrollHeight;
+      }
+    }
+
+    $("btnBluetooth").addEventListener("click", () => openPort(true));
+    $("btnConnect").addEventListener("click", () => openPort(false));
+    $("btnDisconnect").addEventListener("click", () => disconnectPort(false));
 
     $("btnLeadsToggle").addEventListener("click", () => {
       state.leadsOffSim = !state.leadsOffSim;
