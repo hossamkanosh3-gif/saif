@@ -11,9 +11,7 @@
   <style>
     :root {
       --bg-page: #f4f8fb;
-      --surface-card: #ffffff;
       --text-primary: #0f172a;
-      --text-secondary: #475569;
       --pulse-duration: 0.85s;
     }
 
@@ -54,22 +52,19 @@
       background: #cbd5e1;
       border-radius: 9999px;
     }
-    .thin-scroll::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
-    }
   </style>
 </head>
 <body class="antialiased selection:bg-rose-100 selection:text-rose-900">
 
-  <!-- Top Toast Notification ("Message Sent Successfully") -->
-  <div id="topSentToast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm shadow-xl border border-emerald-400 flex items-center gap-2.5 transition-all">
+  <!-- Top Toast Notification -->
+  <div id="topSentToast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm shadow-xl border border-emerald-400 flex items-center gap-2.5">
     <span class="h-2.5 w-2.5 rounded-full bg-white animate-ping"></span>
     <span id="topSentToastText">Message Sent Successfully</span>
   </div>
 
   <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
 
-    <!-- Top Header & STM32 / Connection Controls -->
+    <!-- Top Header -->
     <header class="rounded-3xl bg-white/95 border border-slate-200/90 shadow-xs p-4 sm:p-6">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div class="flex items-center gap-3.5">
@@ -85,11 +80,11 @@
                 PulseCare ECG Telemetry
               </h1>
               <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
-                STM32 A0/A1/A2 • Majority Mode Classifier
+                Continuous Stream • Top 3 Repeated Diagnosis
               </span>
             </div>
             <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Collects readings on body contact, selects the most repeated condition, builds a 3-sentence action message, and sends Gmail alerts
+              Keeps reading continuously while ranking the top 3 repeated conditions, delivering a 3-sentence action message, and sending Gmail alerts
             </p>
           </div>
         </div>
@@ -97,10 +92,10 @@
         <div class="flex flex-wrap items-center gap-2">
           <div id="linkStatusPill" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-100 text-slate-700 border border-slate-200 text-xs sm:text-sm font-bold">
             <span id="linkStatusDot" class="h-2.5 w-2.5 rounded-full bg-teal-500"></span>
-            <span id="linkStatusText">Ready • Standby</span>
+            <span id="linkStatusText">Ready • Reading</span>
           </div>
 
-          <button id="btnConnect" type="button" class="px-4 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer">
+          <button id="btnConnect" type="button" class="px-4 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer">
             Connect STM32 (USB)
           </button>
 
@@ -108,20 +103,20 @@
             Disconnect
           </button>
 
-          <button id="btnStartReading" type="button" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer">
-            Place on Body & Read
+          <button id="btnResetSession" type="button" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs sm:text-sm font-bold transition cursor-pointer">
+            Reset Counts
           </button>
         </div>
       </div>
 
-      <!-- Scenario Selector Bar -->
+      <!-- Disease / Condition Test Buttons -->
       <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
         <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs font-bold text-slate-500 mr-1">Test / Inject Readings:</span>
+          <span class="text-xs font-bold text-slate-500 mr-1">Inject Condition Reading:</span>
           <div id="scenarioButtonsWrap" class="flex flex-wrap gap-1.5"></div>
         </div>
-        <div id="samplingProgressBadge" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 tabular-nums self-start xl:self-auto">
-          Samples: 0 / 8 • Mode: --
+        <div id="top3SummaryBadge" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200 tabular-nums">
+          Top 3 Repeated: Awaiting serial readings...
         </div>
       </div>
     </header>
@@ -174,16 +169,16 @@
         </div>
       </div>
 
-      <!-- Box 1 (Most Repeated Condition) & Box 2 (3-Sentence Action Message) (8 cols) -->
+      <!-- Box 1 (Diagnosis from Top 3 Repeated Readings) & Box 2 (3-Sentence Action Message) (8 cols) -->
       <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
 
-        <!-- Box 1: Most Repeated Condition -->
-        <div id="boxCondition" class="rounded-3xl bg-white border-2 border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col justify-between">
+        <!-- Box 1: Diagnosis & Top 3 Repeated Readings -->
+        <div class="rounded-3xl bg-white border-2 border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2 mb-3">
               <span class="inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
                 <span class="h-2 w-2 rounded-full bg-rose-500"></span>
-                Most Repeated Condition
+                Condition Diagnosis
               </span>
               <span id="rangePill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 tabular-nums">
                 Range: Standby
@@ -194,14 +189,16 @@
               Ready to Read Heart Condition
             </h3>
             <p id="conditionSubheading" class="text-xs font-bold text-slate-500 mt-0.5">
-              Place device on body to collect readings
+              Determined from the top 3 most repeated serial readings
             </p>
-            <p id="conditionBody" class="text-xs sm:text-sm text-slate-600 leading-relaxed mt-3">
-              The system gathers readings while attached to your body and selects the condition that repeats the most.
-            </p>
+
+            <div id="top3ListBox" class="mt-3 rounded-2xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700 space-y-1.5">
+              <div class="font-extrabold text-slate-900">Top 3 Repeated Readings:</div>
+              <div id="top3ItemsText" class="text-[11px] text-slate-600">No repeated readings recorded yet.</div>
+            </div>
           </div>
 
-          <div id="arrestProbabilityBox" class="mt-4 rounded-2xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700">
+          <div class="mt-4 rounded-2xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700">
             <div class="flex items-center justify-between gap-2">
               <span class="font-extrabold text-slate-900">Cardiac Arrest Risk:</span>
               <span id="arrestProbBadge" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-200 text-slate-700 tabular-nums">
@@ -215,30 +212,29 @@
         </div>
 
         <!-- Box 2: 3-Sentence Action Message Place -->
-        <div id="boxAction" class="rounded-3xl bg-white border-2 border-teal-200 p-4 sm:p-5 shadow-xs flex flex-col justify-between">
+        <div class="rounded-3xl bg-white border-2 border-teal-200 p-4 sm:p-5 shadow-xs flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between gap-2 mb-3">
               <span class="inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
                 <span class="h-2 w-2 rounded-full bg-teal-600"></span>
                 3-Sentence Action Message
               </span>
-              <span id="actionTierPill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
                 3 Sentences
               </span>
             </div>
 
-            <h3 id="actionHeading" class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug mb-2.5">
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug mb-2.5">
               What to Do Right Now
             </h3>
 
-            <!-- Dedicated 3-Sentence Message Box -->
             <div id="threeSentenceMessageBox" class="rounded-2xl bg-teal-50/60 border border-teal-200/90 p-3.5 text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">
-              Place the device on your body and secure the electrodes to begin collecting readings. The system will automatically identify and display your most repeated cardiac condition. Follow the recommended actions carefully and seek medical care if you feel unwell.
+              Keep the sensor placed on your body while the system continuously reads and ranks the top 3 most repeated conditions. Once a dominant condition is identified, your recommended actions will update automatically. Follow medical guidance promptly and seek emergency help if severe symptoms occur.
             </div>
           </div>
 
           <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-            <span>Auto-generated 3-sentence guidance</span>
+            <span>Continuous non-blocking evaluation</span>
             <span id="stateCodeTag" class="font-mono font-bold text-slate-600">MODE: READY</span>
           </div>
         </div>
@@ -251,7 +247,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
         <div>
           <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Send Message to Gmail</h2>
-          <p class="text-xs text-slate-500">Enter the recipient Gmail address and message, then click Send to clear both fields and show a top confirmation banner.</p>
+          <p class="text-xs text-slate-500">Enter the Gmail address and message, then click Send to clear both inputs and display the top confirmation banner.</p>
         </div>
         <span id="emailStatusHint" class="text-xs font-bold text-teal-700 bg-teal-50 border border-teal-200 px-3 py-1 rounded-full self-start">
           Ready to Send
@@ -275,7 +271,7 @@
             id="gmailMessageInput"
             type="text"
             required
-            placeholder="Write the message you want to send..."
+            placeholder="Write your message..."
             class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500"
           />
         </div>
@@ -321,7 +317,7 @@
           <div class="flex items-center justify-between gap-2 mb-2.5">
             <div>
               <h2 class="text-base font-extrabold text-slate-900">STM32 Serial Monitor</h2>
-              <p class="text-[11px] text-slate-500">115200 baud • Web Serial & stream log</p>
+              <p class="text-[11px] text-slate-500">115200 baud • Continuous stream</p>
             </div>
             <button id="btnClearSerial" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 transition cursor-pointer">
               Clear
@@ -363,8 +359,8 @@
         loMinus: 1,
         noContact: true,
         arrestProb: '0% (Standby)',
-        arrestProbDetail: 'No active body signal yet. Attach electrodes to gather readings.',
-        threeSentenceEn: 'Place the device on your body and secure the electrodes to begin collecting readings. The system will automatically identify and display your most repeated cardiac condition. Follow the recommended actions carefully and seek emergency care if you feel chest pain or severe dizziness.'
+        arrestProbDetail: 'No active body signal yet. Keep the sensor positioned on the body.',
+        threeSentenceEn: 'Keep the sensor placed on your body while the system continuously reads and ranks the top 3 most repeated conditions. Once a dominant condition is identified, your recommended actions will update automatically. Follow medical guidance promptly and seek emergency help if severe symptoms occur.'
       },
       {
         id: 'normal',
@@ -381,7 +377,7 @@
         noContact: false,
         arrestProb: 'Very Low (< 1%)',
         arrestProbDetail: 'Regular resting rhythm with no critical arrhythmia or STEMI signs.',
-        threeSentenceEn: 'Your dominant reading indicates a normal and regular sinus heart rhythm within the healthy resting range. Remain relaxed and keep the sensor steady if you wish to continue routine monitoring. No emergency intervention is needed right now, though you should consult a doctor if new symptoms appear.'
+        threeSentenceEn: 'Your top repeated reading indicates a normal sinus rhythm within the standard 60 to 100 BPM resting range. Stay relaxed and allow continuous readings to keep monitoring your baseline stability. No urgent medical action is required unless new symptoms such as chest pain or dizziness appear.'
       },
       {
         id: 'bradycardia',
@@ -398,7 +394,7 @@
         noContact: false,
         arrestProb: 'Low to Moderate (5% - 15%)',
         arrestProbDetail: 'Higher risk if rate falls below 40 BPM or causes fainting.',
-        threeSentenceEn: 'Your most repeated reading shows Bradycardia, meaning your heart rate is slower than 60 BPM. Sit or lie down safely right away and avoid sudden physical exertion. Seek urgent medical help immediately if you experience dizziness, fainting, or shortness of breath.'
+        threeSentenceEn: 'Your top repeated reading indicates Bradycardia with a heart rate below 60 BPM. Sit or lie down safely right now and avoid sudden movement or exertion. Seek urgent medical care immediately if you feel dizzy, faint, or short of breath.'
       },
       {
         id: 'pacs',
@@ -414,8 +410,8 @@
         loMinus: 0,
         noContact: false,
         arrestProb: 'Low (1% - 3%)',
-        arrestProbDetail: 'Usually mild when isolated; check with a doctor if frequent.',
-        threeSentenceEn: 'Your dominant reading indicates Premature Atrial Contractions (PACs), which are early beats starting in the upper chambers. Sit quietly, drink water, and avoid caffeine, nicotine, or emotional stress. Schedule a medical checkup if these extra beats happen frequently or cause discomfort.'
+        arrestProbDetail: 'Usually mild when isolated; evaluate with a doctor if frequent.',
+        threeSentenceEn: 'Your top repeated reading indicates Premature Atrial Contractions (PACs) originating in the upper heart chambers. Sit quietly, drink water, and avoid caffeine, nicotine, or stress triggers. Consult a physician if episodes become frequent or uncomfortable.'
       },
       {
         id: 'pvcs',
@@ -431,8 +427,8 @@
         loMinus: 0,
         noContact: false,
         arrestProb: 'Low to Moderate (3% - 10%)',
-        arrestProbDetail: 'Requires clinical ECG review if frequent or symptomatic.',
-        threeSentenceEn: 'Your most repeated reading indicates Premature Ventricular Contractions (PVCs) arising from the lower heart chambers. Stop strenuous activity, rest calmly, and avoid stimulants such as caffeine. Arrange a clinical ECG evaluation soon, and seek emergency care if chest pain or lightheadedness occurs.'
+        arrestProbDetail: 'Requires clinical ECG evaluation if frequent or symptomatic.',
+        threeSentenceEn: 'Your top repeated reading indicates Premature Ventricular Contractions (PVCs) arising from the lower heart chambers. Stop exertion immediately, rest calmly, and avoid stimulants such as caffeine. Seek a medical ECG review soon, and call emergency care if chest pain or fainting occurs.'
       },
       {
         id: 'atrial_flutter',
@@ -449,7 +445,7 @@
         noContact: false,
         arrestProb: 'Moderate-High (15% - 25%)',
         arrestProbDetail: 'Needs prompt medical care to control rate and evaluate rhythm.',
-        threeSentenceEn: 'Your dominant reading indicates Atrial Flutter with a rapid, organized atrial rhythm. Stop all physical activity immediately and rest in a comfortable seated or reclining position. Seek prompt medical evaluation today, or call emergency services if you develop chest pain or fainting.'
+        threeSentenceEn: 'Your top repeated reading indicates Atrial Flutter with a rapid, organized atrial rhythm. Stop all physical activity immediately and sit or lie down comfortably. Seek prompt medical evaluation today, or call emergency services if you feel chest pain or lightheadedness.'
       },
       {
         id: 'afib',
@@ -466,7 +462,7 @@
         noContact: false,
         arrestProb: 'Moderate-High (15% - 25%)',
         arrestProbDetail: 'Requires timely medical evaluation for rhythm and stroke risk.',
-        threeSentenceEn: 'Your most repeated reading indicates Atrial Fibrillation (AFib) with an irregular and elevated heart rate. Sit down quietly, avoid exertion or caffeine, and monitor your breathing closely. Contact a cardiologist today for urgent evaluation, and call emergency services if severe chest pain or breathlessness occurs.'
+        threeSentenceEn: 'Your top repeated reading indicates Atrial Fibrillation (AFib) with an irregular and elevated heart rate. Rest quietly in a seated position, avoid exertion or caffeine, and watch for shortness of breath. Contact a cardiologist today for urgent evaluation, and call emergency care if chest pain occurs.'
       },
       {
         id: 'stemi_alert',
@@ -483,7 +479,7 @@
         noContact: false,
         arrestProb: 'High (45% - 70%)',
         arrestProbDetail: 'High risk of acute coronary event; immediate emergency care required.',
-        threeSentenceEn: 'Critical alert: your dominant reading shows ST-segment elevation or early signs of an impending STEMI heart attack. Stop moving immediately, rest in a supported position, and do not drive yourself anywhere. Call emergency medical services (123) right now and prepare for urgent hospital care.'
+        threeSentenceEn: 'Critical alert: your top repeated reading indicates STEMI or early warning signs of an impending heart attack. Stop all movement immediately, sit or lie down comfortably, and do not drive yourself. Call emergency medical services (123) right now and prepare for urgent cardiac care.'
       },
       {
         id: 'vt',
@@ -500,7 +496,7 @@
         noContact: false,
         arrestProb: 'Very High (70% - 85%)',
         arrestProbDetail: 'Can rapidly degenerate into VF or cardiac arrest.',
-        threeSentenceEn: 'Danger: your dominant reading indicates Ventricular Tachycardia (VT), a life-threatening rapid ventricular rhythm. Lie down immediately in a safe area and avoid any physical movement. Call emergency services (123) without delay and have someone nearby ready with an AED or CPR.'
+        threeSentenceEn: 'Danger: your top repeated reading indicates Ventricular Tachycardia (VT), a rapid ventricular rhythm requiring immediate action. Lie down immediately in a safe spot and avoid any physical effort. Call emergency services (123) without delay and have an AED or CPR support ready.'
       },
       {
         id: 'vf_arrest',
@@ -517,16 +513,14 @@
         noContact: false,
         arrestProb: 'Critical / Imminent (85% - 99%+)',
         arrestProbDetail: 'Highest critical tier: immediate emergency resuscitation required.',
-        threeSentenceEn: 'Maximum emergency: your reading indicates Ventricular Fibrillation (VF) or suspected sudden cardiac arrest. Call emergency services (123) immediately and instruct someone to fetch an Automated External Defibrillator (AED). Begin immediate chest compressions (CPR) if the person is unresponsive and not breathing normally.'
+        threeSentenceEn: 'Emergency: your top repeated reading indicates Ventricular Fibrillation (VF) or suspected sudden cardiac arrest. Call emergency services (123) immediately and get an Automated External Defibrillator (AED) to the scene. Start chest compressions (CPR) right away if the person is unresponsive and not breathing normally.'
       }
     ];
-
-    const SAMPLE_TARGET_COUNT = 8;
 
     const appState = {
       connected: true,
       currentId: 'ready',
-      readingSamples: [],
+      counts: {},
       serialPort: null,
       serialReader: null,
       serialKeepReading: false,
@@ -538,12 +532,12 @@
       topSentToastText: document.getElementById('topSentToastText'),
       btnConnect: document.getElementById('btnConnect'),
       btnDisconnect: document.getElementById('btnDisconnect'),
-      btnStartReading: document.getElementById('btnStartReading'),
-      linkStatusPill: document.getElementById('linkStatusPill'),
+      btnResetSession: document.getElementById('btnResetSession'),
       linkStatusDot: document.getElementById('linkStatusDot'),
       linkStatusText: document.getElementById('linkStatusText'),
       scenarioButtonsWrap: document.getElementById('scenarioButtonsWrap'),
-      samplingProgressBadge: document.getElementById('samplingProgressBadge'),
+      top3SummaryBadge: document.getElementById('top3SummaryBadge'),
+      top3ItemsText: document.getElementById('top3ItemsText'),
       bpmDisplay: document.getElementById('bpmDisplay'),
       hrPercentDisplay: document.getElementById('hrPercentDisplay'),
       hrPercentFill: document.getElementById('hrPercentFill'),
@@ -554,8 +548,6 @@
       rangePill: document.getElementById('rangePill'),
       conditionHeading: document.getElementById('conditionHeading'),
       conditionSubheading: document.getElementById('conditionSubheading'),
-      conditionBody: document.getElementById('conditionBody'),
-      arrestProbabilityBox: document.getElementById('arrestProbabilityBox'),
       arrestProbBadge: document.getElementById('arrestProbBadge'),
       arrestProbDetail: document.getElementById('arrestProbDetail'),
       threeSentenceMessageBox: document.getElementById('threeSentenceMessageBox'),
@@ -592,56 +584,57 @@
       }, 3500);
     }
 
-    function computeMajorityConditionId() {
-      if (!appState.readingSamples.length) return 'ready';
-      const counts = {};
-      let bestId = appState.readingSamples[0];
-      let bestCount = 0;
+    // Rank top 3 most repeated conditions (excluding 'ready' when active conditions exist)
+    function getTop3Repeated() {
+      const entries = Object.entries(appState.counts)
+        .filter(([id, cnt]) => id !== 'ready' && cnt > 0)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3);
 
-      for (const id of appState.readingSamples) {
-        if (id === 'ready') continue;
-        counts[id] = (counts[id] || 0) + 1;
-        if (counts[id] > bestCount) {
-          bestCount = counts[id];
-          bestId = id;
-        }
-      }
-      return bestCount > 0 ? bestId : 'ready';
+      return entries.map(([id, count]) => ({
+        condition: getConditionById(id),
+        count
+      }));
     }
 
-    function recordReadingSample(condId, isBurst = false) {
-      if (!condId || condId === 'ready') return;
-      const pushOne = () => {
-        appState.readingSamples.push(condId);
-        if (appState.readingSamples.length > SAMPLE_TARGET_COUNT) {
-          appState.readingSamples.shift();
-        }
-      };
+    function recordConditionHit(condId) {
+      if (!condId) return;
+      appState.counts[condId] = (appState.counts[condId] || 0) + 1;
 
-      const countToPush = isBurst ? 5 : 1;
-      for (let i = 0; i < countToPush; i++) pushOne();
-
-      appState.currentId = computeMajorityConditionId();
+      const top3 = getTop3Repeated();
+      if (top3.length > 0) {
+        appState.currentId = top3[0].condition.id;
+      } else {
+        appState.currentId = condId;
+      }
       renderDashboard();
     }
 
     function renderDashboard() {
       const cond = getConditionById(appState.currentId);
       const isIdle = !appState.connected || cond.id === 'ready' || cond.noContact;
+      const top3 = getTop3Repeated();
 
-      const modeCond = getConditionById(computeMajorityConditionId());
-      dom.samplingProgressBadge.textContent =
-        `Samples: ${appState.readingSamples.length} / ${SAMPLE_TARGET_COUNT} • Most Repeated: ${modeCond.shortCode}`;
+      if (top3.length > 0) {
+        const summaryStr = top3.map((x, idx) => `#${idx + 1} ${x.condition.shortCode} (${x.count})`).join(' • ');
+        dom.top3SummaryBadge.textContent = `Top 3 Repeated: ${summaryStr}`;
+        dom.top3ItemsText.textContent = top3
+          .map((x, idx) => `${idx + 1}. ${x.condition.name} — ${x.count} reading(s)`)
+          .join(' | ');
+      } else {
+        dom.top3SummaryBadge.textContent = 'Top 3 Repeated: Waiting for readings...';
+        dom.top3ItemsText.textContent = 'No repeated readings recorded yet.';
+      }
 
       if (!appState.connected) {
         dom.linkStatusDot.className = 'h-2.5 w-2.5 rounded-full bg-rose-500';
         dom.linkStatusText.textContent = 'Disconnected';
       } else if (isIdle) {
         dom.linkStatusDot.className = 'h-2.5 w-2.5 rounded-full bg-teal-500';
-        dom.linkStatusText.textContent = 'Ready • Place on Body';
+        dom.linkStatusText.textContent = 'Ready • Reading';
       } else {
         dom.linkStatusDot.className = 'h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse';
-        dom.linkStatusText.textContent = `Detected • ${cond.shortCode}`;
+        dom.linkStatusText.textContent = `Active • ${cond.shortCode}`;
       }
 
       if (isIdle || cond.bpm === null) {
@@ -665,8 +658,9 @@
 
       dom.rangePill.textContent = `Range: ${cond.rangeText}`;
       dom.conditionHeading.textContent = cond.name;
-      dom.conditionSubheading.textContent = `Most repeated reading • ${cond.severity}`;
-      dom.conditionBody.textContent = `Selected as the most repeated condition from recent body readings (${cond.rangeText}).`;
+      dom.conditionSubheading.textContent = top3.length > 0
+        ? `Most repeated condition (${top3[0].count} hits) • ${cond.severity}`
+        : 'Determined from the top 3 most repeated serial readings';
       dom.arrestProbBadge.textContent = cond.arrestProb;
       dom.arrestProbDetail.textContent = cond.arrestProbDetail;
       dom.threeSentenceMessageBox.textContent = cond.threeSentenceEn;
@@ -674,7 +668,7 @@
 
       const pctLabel = (isIdle || cond.bpm === null) ? '--%' : `${toHrPercent(cond.bpm)}%`;
       dom.graphStatusBadge.textContent = isIdle
-        ? 'Ready • Place Device on Body'
+        ? 'Ready • Continuous Trace'
         : `${cond.shortCode} • ${cond.bpm} BPM (${pctLabel})`;
     }
 
@@ -682,7 +676,7 @@
       const div = document.createElement('div');
       div.textContent = msg;
       dom.serialLogBox.appendChild(div);
-      while (dom.serialLogBox.children.length > 100) {
+      while (dom.serialLogBox.children.length > 120) {
         dom.serialLogBox.removeChild(dom.serialLogBox.firstChild);
       }
       dom.serialLogBox.scrollTop = dom.serialLogBox.scrollHeight;
@@ -690,11 +684,11 @@
 
     function classifyFromSerialLine(line) {
       const up = line.toUpperCase();
-      if (up.includes('LO+=1') || up.includes('LO-=1') || up.includes('NO CLEAR BEAT') || up.includes('DISCONNECTED')) {
+      if (up.includes('LO+=1') || up.includes('LO-=1') || up.includes('READY')) {
         return 'ready';
       }
       if (up.includes('VF') || up.includes('ARREST')) return 'vf_arrest';
-      if (up.includes('STEMI')) return 'stemi_alert';
+      if (up.includes('PRE_STEMI') || up.includes('STEMI')) return 'stemi_alert';
       if (up.includes('VT')) return 'vt';
       if (up.includes('FLUTTER')) return 'atrial_flutter';
       if (up.includes('AFIB')) return 'afib';
@@ -706,6 +700,7 @@
       const bpmMatch = up.match(/(?:BPM|HR)\s*[:=]?\s*(\d{2,3})/);
       if (bpmMatch) {
         const bpm = parseInt(bpmMatch[1], 10);
+        if (bpm === 0) return 'ready';
         if (bpm < 60) return 'bradycardia';
         if (bpm <= 100) return 'normal';
         if (bpm <= 150) return 'afib';
@@ -715,10 +710,10 @@
       return null;
     }
 
-    // Web Serial connection to STM32
+    // Non-blocking Web Serial reader
     async function connectWebSerial() {
       if (!('serial' in navigator)) {
-        pushSerialLine('[SERIAL] Web Serial not supported in this browser; use manual/scenario input.');
+        pushSerialLine('[SERIAL] Web Serial not supported in this browser; use manual/test input.');
         return;
       }
       try {
@@ -727,7 +722,7 @@
         appState.serialPort = port;
         appState.connected = true;
         appState.serialKeepReading = true;
-        pushSerialLine('[SERIAL] Connected to STM32 @ 115200 baud.');
+        pushSerialLine('[SERIAL] Connected to STM32 @ 115200 baud (continuous stream).');
 
         const textDecoder = new TextDecoderStream();
         port.readable.pipeTo(textDecoder.writable);
@@ -748,7 +743,7 @@
               pushSerialLine(`[STM32] ${clean}`);
               const detectedId = classifyFromSerialLine(clean);
               if (detectedId) {
-                recordReadingSample(detectedId, false);
+                recordConditionHit(detectedId);
               }
             }
           }
@@ -774,7 +769,7 @@
       renderDashboard();
     }
 
-    // Gmail form submission: clears inputs, shows top "Message Sent Successfully", and posts to backend
+    // Gmail form: clear inputs and show top confirmation banner
     dom.gmailSendForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const toEmail = dom.gmailAddressInput.value.trim();
@@ -790,7 +785,6 @@
         bpm: cond.bpm
       };
 
-      // Clear both fields and show top notification immediately
       dom.gmailAddressInput.value = '';
       dom.gmailMessageInput.value = '';
       showTopSentNotification('Message Sent Successfully');
@@ -803,14 +797,13 @@
           body: JSON.stringify(payload)
         });
         if (!res.ok) {
-          dom.emailStatusHint.textContent = 'Sent (start Node mail server for live Gmail SMTP delivery)';
+          dom.emailStatusHint.textContent = 'Sent (run Node mail server for live Gmail delivery)';
         }
       } catch (_) {
-        dom.emailStatusHint.textContent = 'Sent (start Node mail server for live Gmail SMTP delivery)';
+        dom.emailStatusHint.textContent = 'Sent (run Node mail server for live Gmail delivery)';
       }
     });
 
-    // Build scenario buttons
     CONDITIONS.filter((c) => c.id !== 'ready').forEach((cond) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -818,17 +811,19 @@
       btn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition cursor-pointer';
       btn.addEventListener('click', () => {
         appState.connected = true;
-        recordReadingSample(cond.id, true);
+        pushSerialLine(`[INJECT] ${cond.shortCode}`);
+        recordConditionHit(cond.id);
       });
       dom.scenarioButtonsWrap.appendChild(btn);
     });
 
     dom.btnConnect.addEventListener('click', connectWebSerial);
     dom.btnDisconnect.addEventListener('click', disconnectWebSerial);
-    dom.btnStartReading.addEventListener('click', () => {
-      appState.connected = true;
-      appState.readingSamples = [];
-      ['normal', 'normal', 'normal', 'pacs', 'normal'].forEach((id) => recordReadingSample(id, false));
+    dom.btnResetSession.addEventListener('click', () => {
+      appState.counts = {};
+      appState.currentId = 'ready';
+      renderDashboard();
+      pushSerialLine('[SESSION] Repeated reading counts reset.');
     });
 
     dom.serialSendForm.addEventListener('submit', (e) => {
@@ -839,7 +834,7 @@
       pushSerialLine(`[IN] ${txt}`);
       const detectedId = classifyFromSerialLine(txt);
       if (detectedId) {
-        recordReadingSample(detectedId, true);
+        recordConditionHit(detectedId);
       }
       dom.serialSendInput.value = '';
     });
@@ -852,7 +847,7 @@
       appState.wavePoints = [];
     });
 
-    // Live ECG Canvas Graph
+    // Live ECG Waveform Canvas
     function fitCanvas() {
       const rect = dom.canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -938,7 +933,7 @@
     window.addEventListener('load', () => {
       fitCanvas();
       renderDashboard();
-      pushSerialLine('[BOOT] PulseCare ready. Click Connect STM32 (USB) or test scenarios.');
+      pushSerialLine('[BOOT] PulseCare non-blocking stream initialized.');
       requestAnimationFrame(drawWaveLoop);
     });
   </script>
