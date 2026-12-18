@@ -1,93 +1,502 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منصة تشخيص ECG الفورية</title>
+  <title>CardioPulse Clinical ECG Telemetry Platform</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --card: #111827;
-      --border: #1f2937;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #38bdf8;
+      --bg-0: #060b14;
+      --bg-1: #0b1324;
+      --surface: rgba(15, 23, 42, 0.84);
+      --surface-2: rgba(17, 24, 39, 0.92);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --pulse: #f43f5e;
       --ok: #22c55e;
       --warn: #f59e0b;
       --danger: #ef4444;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .container { max-width: 1120px; margin: auto; display: grid; gap: 16px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
-    button, input {
-      background: #1e293b; color: var(--text); border: 1px solid #334155;
-      border-radius: 10px; padding: 10px 14px; font-size: 14px;
+
+    * {
+      box-sizing: border-box;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
     }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary { background: var(--accent); color: #06121e; border: none; }
-    button.danger { background: var(--danger); color: #fff; border: none; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    .metric { background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
-    .metric small { color: var(--muted); display: block; margin-bottom: 4px; }
-    .metric strong { font-size: 22px; }
-    .guidance { border-right: 4px solid var(--accent); padding-right: 12px; line-height: 1.8; }
-    .guidance.ok { border-color: var(--ok); }
-    .guidance.warn { border-color: var(--warn); }
-    .guidance.danger { border-color: var(--danger); }
-    canvas { width: 100%; height: 220px; background: #060b14; border-radius: 12px; border: 1px solid var(--border); }
-    ul { margin: 8px 0 0; padding-right: 18px; }
-    .mono { font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted); word-break: break-all; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at 20% 15%, #111c36 0%, var(--bg-0) 60%);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* Ambient ECG Heartbeat Background */
+    .bg-heart-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .heart-aura {
+      width: min(62vw, 560px);
+      aspect-ratio: 1 / 1;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(244, 63, 94, 0.14) 0%, rgba(56, 189, 248, 0.05) 45%, transparent 72%);
+      filter: blur(18px);
+      animation: auraBeat 2.2s ease-in-out infinite;
+    }
+
+    .bg-heart-svg {
+      position: absolute;
+      width: min(56vw, 480px);
+      height: auto;
+      opacity: 0.11;
+      filter: drop-shadow(0 0 28px rgba(244, 63, 94, 0.35));
+      animation: heartBeat 2.2s ease-in-out infinite;
+    }
+
+    .bg-ecg-grid {
+      position: absolute;
+      inset: 0;
+      opacity: 0.14;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.16) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 90%);
+    }
+
+    @keyframes heartBeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.08); }
+      28% { transform: scale(0.99); }
+      42% { transform: scale(1.05); }
+      70% { transform: scale(1); }
+    }
+
+    @keyframes auraBeat {
+      0%, 100% { transform: scale(0.96); opacity: 0.7; }
+      14% { transform: scale(1.12); opacity: 1; }
+      42% { transform: scale(1.04); opacity: 0.85; }
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 24px 20px 44px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.22), rgba(56, 189, 248, 0.18));
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      color: #fb7185;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.2px;
+    }
+
+    .subtitle {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .dot.live {
+      background: var(--ok);
+      box-shadow: 0 0 12px var(--ok);
+    }
+
+    button, input {
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: rgba(248, 250, 252, 0.4);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.ble {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #04101c;
+      border: none;
+    }
+
+    button.serial {
+      background: linear-gradient(135deg, #0f766e, #2dd4bf);
+      color: #041816;
+      border: none;
+    }
+
+    button.alert {
+      background: linear-gradient(135deg, #be123c, #f43f5e);
+      color: #fff;
+      border: none;
+    }
+
+    .ble-config {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .ble-config label {
+      display: grid;
+      gap: 5px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 14px 16px;
+    }
+
+    .kpi small {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .kpi strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 23px;
+      font-weight: 700;
+    }
+
+    .kpi .sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    canvas#ecgChart {
+      width: 100%;
+      height: 260px;
+      display: block;
+      border-radius: 14px;
+      background: rgba(4, 9, 18, 0.85);
+      border: 1px solid var(--border);
+    }
+
+    .guidance-panel {
+      border-left: 4px solid var(--cyan);
+      padding-left: 14px;
+      border-radius: 4px;
+    }
+
+    .guidance-panel.ok { border-left-color: var(--ok); }
+    .guidance-panel.warn { border-left-color: var(--warn); }
+    .guidance-panel.danger { border-left-color: var(--danger); }
+
+    .diagnosis-name {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .guidance-panel ol {
+      margin: 0;
+      padding-left: 20px;
+      display: grid;
+      gap: 8px;
+      color: #e2e8f0;
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+
+    .top3-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .top3-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .notify-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .notify-row input {
+      flex: 1 1 240px;
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="card row">
-      <div>
-        <h2 style="margin:0;">منصة مراقبة وتصنيف ECG الفورية</h2>
-        <div class="mono" id="lastRawLine">في انتظار بيانات السيريال (115200)...</div>
-      </div>
-      <div class="row">
-        <button class="primary" id="connectBtn">اتصال عبر WebSerial</button>
-        <button id="disconnectBtn" disabled>فصل</button>
-      </div>
-    </div>
+  <div class="bg-heart-layer" aria-hidden="true">
+    <div class="bg-ecg-grid"></div>
+    <div class="heart-aura"></div>
+    <svg class="bg-heart-svg" viewBox="0 0 200 180" fill="none">
+      <path
+        d="M100 168C100 168 18 116 18 56C18 28 40 10 66 10C82 10 94 19 100 31C106 19 118 10 134 10C160 10 182 28 182 56C182 116 100 168 100 168Z"
+        stroke="rgba(251, 113, 133, 0.72)"
+        stroke-width="3.2"
+        fill="rgba(244, 63, 94, 0.08)"
+      />
+      <path
+        d="M26 96H68L80 72L95 126L112 46L127 104L138 96H174"
+        stroke="rgba(56, 189, 248, 0.78)"
+        stroke-width="3.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </div>
 
-    <div class="grid-3">
-      <div class="metric"><small>المرحلة / الحالة</small><strong id="stageText">0 — READY</strong></div>
-      <div class="metric"><small>قيمة RAW (0–4000)</small><strong id="rawText">0</strong></div>
-      <div class="metric"><small>BPM / الأقطاب (LO+ / LO-)</small><strong id="leadsText">0.0 | 1 / 1</strong></div>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0;">التوجيه الطبي المرفق بالقراءة (3 جمل)</h3>
-      <div class="guidance" id="guidanceBox">
-        <div id="diseaseTitle" style="font-weight:700; margin-bottom:6px;">Ready to Read Heart Condition</div>
-        <ol id="guidanceList" style="margin:0; padding-right:20px;"></ol>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3 style="margin-top:0;">مخطط RAW المباشر</h3>
-      <canvas id="ecgCanvas" width="1040" height="220"></canvas>
-    </div>
-
-    <div class="grid-3">
-      <div class="card">
-        <h3 style="margin-top:0;">أكثر 3 حالات تكراراً (Top 3)</h3>
-        <ul id="top3List"></ul>
-      </div>
-
-      <div class="card" style="grid-column: span 2;">
-        <h3 style="margin-top:0;">إشعار الأقارب عبر Gmail (مستقل عن التشخيص)</h3>
-        <div class="row" style="justify-content:flex-start;">
-          <input type="email" id="relativeEmail" placeholder="relative@gmail.com" style="min-width:240px;" />
-          <button class="danger" id="sendGmailBtn">فتح مسودة Gmail بالتقرير الحالي</button>
+  <div class="app">
+    <section class="card">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-badge">♥</div>
+          <div>
+            <h1>CardioPulse Clinical ECG Telemetry</h1>
+            <p class="subtitle">Real-time STM32 / AD8232 diagnostic console · 0–4000 RAW classification · Dual Bluetooth & Serial link</p>
+          </div>
         </div>
-        <p class="mono" style="margin-bottom:0;">يُرفق آخر حالة + 3 جمل التوجيه دون إيقاف البث المباشر.</p>
+
+        <div class="controls">
+          <div class="status-pill">
+            <span class="dot" id="statusDot"></span>
+            <span id="transportLabel">Disconnected</span>
+          </div>
+          <button class="ble" id="connectBleBtn">Connect Bluetooth (BLE)</button>
+          <button class="serial" id="connectSerialBtn">Connect Serial / BT-SPP</button>
+          <button id="disconnectBtn" disabled>Disconnect</button>
+        </div>
       </div>
-    </div>
+
+      <div class="ble-config">
+        <label>
+          BLE Service UUID
+          <input id="bleServiceUuid" value="6e400001-b5a3-f393-e0a9-e50e24dcca9e" />
+        </label>
+        <label>
+          BLE Notify Characteristic UUID (TX)
+          <input id="bleTxUuid" value="6e400003-b5a3-f393-e0a9-e50e24dcca9e" />
+        </label>
+        <label>
+          Serial / Virtual BT Baud Rate
+          <input id="baudRateInput" type="number" value="115200" min="9600" max="921600" />
+        </label>
+      </div>
+    </section>
+
+    <section class="kpis">
+      <div class="kpi">
+        <small>Stage & Code</small>
+        <strong id="stageKpi">0 · READY</strong>
+        <div class="sub" id="severityKpi">Standby / Lead Check</div>
+      </div>
+      <div class="kpi">
+        <small>RAW Signal (0–4000)</small>
+        <strong id="rawKpi">0</strong>
+        <div class="sub">12-bit ADC telemetry window</div>
+      </div>
+      <div class="kpi">
+        <small>Heart Rate (BPM)</small>
+        <strong id="bpmKpi">0.0</strong>
+        <div class="sub" id="leadsKpi">Leads LO+: 1 · LO-: 1</div>
+      </div>
+      <div class="kpi">
+        <small>Active Transport</small>
+        <strong id="linkKpi">NONE</strong>
+        <div class="sub mono" id="lastLine">Waiting for telemetry frame...</div>
+      </div>
+    </section>
+
+    <section class="main-grid">
+      <div class="card">
+        <div class="section-title">
+          <span>Live RAW Waveform Stream</span>
+          <span class="mono">2.5s Report Cadence</span>
+        </div>
+        <canvas id="ecgChart" width="760" height="260"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Clinical Guidance (3-Sentence Protocol)</span>
+          <span class="mono" id="codeBadge">READY</span>
+        </div>
+        <div class="guidance-panel" id="guidancePanel">
+          <div class="diagnosis-name" id="diseaseName">Ready to Read Heart Condition</div>
+          <ol id="guidanceSentences"></ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="bottom-grid">
+      <div class="card">
+        <div class="section-title">
+          <span>Top 3 Repeated Conditions</span>
+          <span class="mono">Session Log</span>
+        </div>
+        <ul class="top3-list" id="top3List"></ul>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Relative Notification (Gmail Dispatch)</span>
+          <span class="mono">Independent Module</span>
+        </div>
+        <div class="notify-row">
+          <input type="email" id="relativeEmail" placeholder="relative.email@gmail.com" />
+          <button class="alert" id="gmailBtn">Compose Gmail Alert</button>
+        </div>
+        <p class="mono" style="margin:0;">
+          Opens Gmail compose in a new tab with the current stage, RAW/BPM/lead telemetry, and all 3 clinical guidance sentences without interrupting live monitoring.
+        </p>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -96,105 +505,122 @@
         code: "READY",
         disease: "Ready to Read Heart Condition",
         severity: "",
+        tier: "Standby / Lead Check",
         sentences: [
-          "الأقطاب غير مستقرة أو مفصولة حالياً ولا يمكن الاعتماد على القراءة.",
-          "أعد تثبيت أقطاب RA وLA وRL على جلد نظيف وجاف وتأكد من أن LO+ وLO- يساويان 0.",
-          "انتظر دورة القياس التالية حتى تظهر إشارة ECG صالحة للتقييم."
+          "Electrodes are currently detached or unstable, so no diagnostic rhythm can be confirmed.",
+          "Re-seat RA, LA, and RL pads on clean, dry skin and verify that both LO+ and LO- read 0.",
+          "Hold still for the next reporting cycle until a valid ECG signal is acquired."
         ]
       },
       1: {
         code: "NORMAL",
         disease: "Normal Sinus Rhythm",
         severity: "ok",
+        tier: "Normal Baseline",
         sentences: [
-          "الإيقاع القلبي الحالي يقع ضمن النطاق الطبيعي المستقر في هذا القياس.",
-          "استمر في المتابعة الروتينية وحافظ على الراحة والترطيب وتجنب المنبهات الزائدة.",
-          "أعد الفحص إذا ظهرت دوخة أو ألم بالصدر أو خفقان مفاجئ."
+          "The current cardiac rhythm falls within the expected normal sinus range for this reading.",
+          "Maintain routine monitoring, adequate hydration, and rest while avoiding excess stimulants.",
+          "Repeat the check promptly if dizziness, chest discomfort, or sudden palpitations occur."
         ]
       },
       2: {
         code: "BRADYCARDIA",
         disease: "Bradycardia",
         severity: "warn",
+        tier: "Low Rate / Monitor",
         sentences: [
-          "تشير القراءة الحالية إلى تباطؤ في معدل النبض يستدعي الانتباه.",
-          "اجلس أو استلقِ بهدوء وراقب الأعراض مثل الدوخة أو الإرهاق الشديد أو ضيق التنفس.",
-          "راجع طبيب القلب لتقييم السبب الدوائي أو الكهربائي وإجراء تخطيط قياسي."
+          "This reading indicates a slower-than-normal heart rate that warrants clinical attention.",
+          "Sit or lie down calmly and observe for syncope, marked fatigue, or shortness of breath.",
+          "Consult a cardiologist to evaluate medication or conduction causes with a standard ECG."
         ]
       },
       3: {
         code: "PACS",
         disease: "Premature Atrial Contractions (PACs)",
         severity: "warn",
+        tier: "Mild Ectopy",
         sentences: [
-          "تُظهر القراءة مؤشراً على ضربات أذينية مبكرة متفرقة.",
-          "خفّف الكافيين والتوتر وقلة النوم ثم أعد قياس الإشارة لبضع دورات متتالية.",
-          "استشر طبيباً إذا تكررت النبضات المبكرة أو رافقها ضيق في التنفس."
+          "The telemetry suggests isolated premature atrial beats within the current window.",
+          "Reduce caffeine, stress, and sleep debt, then re-verify across consecutive cycles.",
+          "Seek medical review if premature beats become frequent or accompanied by dyspnea."
         ]
       },
       4: {
         code: "PVCS",
         disease: "Premature Ventricular Contractions (PVCs)",
         severity: "warn",
+        tier: "Moderate Ectopy",
         sentences: [
-          "تشير القراءة إلى ضربات بطينية مبكرة تحتاج إلى متابعة دقيقة.",
-          "توقف عن أي مجهود بدني فوري وراقب وجود ألم صدري أو عدم انتظام مستمر.",
-          "اعرض التسجيل على طبيب قلب لتأكيد التشخيص بتخطيط متعدد القنوات."
+          "This pattern indicates premature ventricular activity that requires careful follow-up.",
+          "Stop physical exertion immediately and monitor for chest pain or sustained irregularity.",
+          "Share the recorded trace with a physician for multi-lead confirmation."
         ]
       },
       5: {
         code: "AFIB",
         disease: "Atrial Fibrillation (AFib)",
         severity: "danger",
+        tier: "High Priority",
         sentences: [
-          "تعكس القراءة نمطاً متسارعاً وغير منتظم يتوافق مع الرجفان الأذيني.",
-          "ابقَ في وضع راحة وتجنب الحركة المفاجئة وسجّل زمن بداية الأعراض بدقة.",
-          "توجّه للتقييم الطبي العاجل لمراجعة خطة التحكم بالنبض والوقاية من الجلطات."
+          "The signal reflects an elevated, irregular rhythm consistent with atrial fibrillation.",
+          "Keep the patient resting quietly, avoid abrupt movement, and note symptom onset time.",
+          "Obtain urgent medical evaluation for rate control and thromboembolic risk assessment."
         ]
       },
       6: {
         code: "ATRIAL_FLUTTER",
         disease: "Atrial Flutter",
         severity: "danger",
+        tier: "High Priority",
         sentences: [
-          "تشير القراءة إلى تسارع أذيني مرتفع يستدعي تقييماً طبياً سريعاً.",
-          "اجلس في مكان هادئ وراقب ضغط الدم والنبض وتجنب أي إجهاد إضافي.",
-          "راجع قسم الطوارئ أو طبيب القلب لتأكيد الإيقاع وتحديد العلاج المناسب."
+          "This reading points to a rapid atrial flutter pattern requiring prompt evaluation.",
+          "Position the patient safely in a calm setting and track blood pressure and pulse trends.",
+          "Proceed to cardiology or emergency care to confirm rhythm stability and therapy."
         ]
       },
       7: {
         code: "STEMI_ALERT",
         disease: "STEMI & Early STEMI Alert",
         severity: "danger",
+        tier: "Critical Ischemia Alert",
         sentences: [
-          "تُنذر القراءة بإشارة إقفار أو ارتفاع حاد يستوجب تعاملاً عاجلاً.",
-          "أوقف أي نشاط فوراً واجلس أو استلقِ مع إبقاء المريض تحت المراقبة المستمرة.",
-          "اطلب الإسعاف أو توجّه لأقرب طوارئ قلب فوراً دون تأخير."
+          "Telemetry flags an acute elevation or ischemia marker that demands immediate action.",
+          "Halt all exertion immediately, keep the patient seated or recumbent, and monitor continuously.",
+          "Call emergency services or transfer to the nearest cardiac emergency unit without delay."
         ]
       },
       8: {
         code: "VT",
         disease: "Ventricular Tachycardia (VT)",
         severity: "danger",
+        tier: "Critical Arrhythmia",
         sentences: [
-          "تشير القراءة إلى تسارع بطيني عالي الخطورة يتطلب تدخلاً فورياً.",
-          "حافظ على هدوء المريض في وضع آمن وتابع الوعي والتنفس لحين وصول الدعم الطبي.",
-          "فعّل الاستجابة الطارئة فوراً وبلّغ الأقارب عبر إشعار البريد إذا لزم."
+          "The reading indicates high-risk ventricular tachycardia requiring immediate intervention.",
+          "Maintain a safe posture, monitor consciousness and breathing, and prepare resuscitation support.",
+          "Activate emergency response immediately and alert relatives via Gmail dispatch if needed."
         ]
       },
       9: {
         code: "VF_ARREST",
         disease: "Ventricular Fibrillation (VF) & Cardiac Arrest",
         severity: "danger",
+        tier: "Highest Emergency",
         sentences: [
-          "تعكس القراءة اضطراباً حرجاً للغاية أو توقفاً محتملاً يستدعي إنقاذاً فورياً.",
-          "تحقّق من الاستجابة والتنفس فوراً وابدأ الإنعاش القلبي الرئوي إذا كان المريض غير مستجيب.",
-          "اتصل بالإسعاف في الحال وأرسل تنبيه الطوارئ للأقارب دون انتظار."
+          "This telemetry reflects critical electrical chaos or potential cardiac arrest requiring instant rescue.",
+          "Check responsiveness and breathing immediately and initiate CPR if the patient is unresponsive.",
+          "Call emergency services at once and dispatch the relative alert without waiting."
         ]
       }
     };
 
-    function classifyStageFromRaw(raw, loP, loM) {
+    const counts = {};
+    const waveform = Array(140).fill(0);
+    let latest = { stage: 0, raw: 0, bpm: 0, loP: 1, loM: 1, code: "READY", disease: GUIDANCE[0].disease, source: "NONE" };
+
+    const canvas = document.getElementById("ecgChart");
+    const ctx = canvas.getContext("2d");
+
+    function classifyStage(raw, loP, loM) {
       if (loP === 1 || loM === 1) return 0;
       if (raw >= 1500 && raw <= 2100) return 1;
       if (raw < 1500) return 2;
@@ -207,140 +633,203 @@
       return 9;
     }
 
-    const counts = {};
-    const history = Array(120).fill(0);
-    let latestReport = { stage: 0, raw: 0, bpm: 0, loP: 1, loM: 1, code: "READY", disease: GUIDANCE[0].disease };
-
-    const canvas = document.getElementById("ecgCanvas");
-    const ctx = canvas.getContext("2d");
-
-    function drawChart() {
+    function drawWaveform() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 2;
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= canvas.width; x += 60) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      }
+      for (let y = 0; y <= canvas.height; y += 52) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      }
+
+      const g = GUIDANCE[latest.stage] || GUIDANCE[0];
+      ctx.strokeStyle = g.severity === "danger" ? "#f43f5e" : g.severity === "warn" ? "#f59e0b" : "#38bdf8";
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      history.forEach((val, i) => {
-        const x = (i / (history.length - 1)) * canvas.width;
-        const y = canvas.height - (Math.min(Math.max(val, 0), 4000) / 4000) * (canvas.height - 24) - 12;
+      waveform.forEach((v, i) => {
+        const x = (i / (waveform.length - 1)) * canvas.width;
+        const clamped = Math.min(Math.max(v, 0), 4000);
+        const y = canvas.height - (clamped / 4000) * (canvas.height - 28) - 14;
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       ctx.stroke();
     }
 
     function renderTop3() {
-      const top = Object.entries(counts)
-        .filter(([stage]) => Number(stage) > 0)
+      const entries = Object.entries(counts)
+        .filter(([s]) => Number(s) > 0)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 3);
-      const ul = document.getElementById("top3List");
-      ul.innerHTML = top.length
-        ? top.map(([s, c]) => `<li>Stage ${s} (${GUIDANCE[s].code}): <strong>${c}</strong></li>`).join("")
-        : "<li>لا توجد قراءات فعالة مسجلة بعد</li>";
+      const list = document.getElementById("top3List");
+      list.innerHTML = entries.length
+        ? entries.map(([stage, total]) =>
+            `<li class="top3-item"><span>Stage ${stage} · ${GUIDANCE[stage].code}</span><strong>${total}</strong></li>`
+          ).join("")
+        : `<li class="top3-item"><span>No active classifications recorded yet</span><strong>0</strong></li>`;
     }
 
-    function applyTelemetry(data) {
-      latestReport = data;
-      const g = GUIDANCE[data.stage] || GUIDANCE[0];
-      document.getElementById("stageText").textContent = `${data.stage} — ${g.code}`;
-      document.getElementById("rawText").textContent = data.raw;
-      document.getElementById("leadsText").textContent = `${data.bpm.toFixed(1)} | ${data.loP} / ${data.loM}`;
-      document.getElementById("diseaseTitle").textContent = `${data.disease || g.disease}`;
+    function applyReading(reading) {
+      latest = reading;
+      const g = GUIDANCE[reading.stage] || GUIDANCE[0];
 
-      const box = document.getElementById("guidanceBox");
-      box.className = `guidance ${g.severity}`.trim();
-      document.getElementById("guidanceList").innerHTML = g.sentences.map(s => `<li>${s}</li>`).join("");
+      document.getElementById("stageKpi").textContent = `${reading.stage} · ${g.code}`;
+      document.getElementById("severityKpi").textContent = g.tier;
+      document.getElementById("rawKpi").textContent = reading.raw;
+      document.getElementById("bpmKpi").textContent = Number(reading.bpm).toFixed(1);
+      document.getElementById("leadsKpi").textContent = `Leads LO+: ${reading.loP} · LO-: ${reading.loM}`;
+      document.getElementById("linkKpi").textContent = reading.source;
+      document.getElementById("codeBadge").textContent = g.code;
+      document.getElementById("diseaseName").textContent = reading.disease || g.disease;
 
-      if (data.stage > 0) {
-        counts[data.stage] = (counts[data.stage] || 0) + 1;
+      const panel = document.getElementById("guidancePanel");
+      panel.className = `guidance-panel ${g.severity}`.trim();
+      document.getElementById("guidanceSentences").innerHTML =
+        g.sentences.map(s => `<li>${s}</li>`).join("");
+
+      if (reading.stage > 0) {
+        counts[reading.stage] = (counts[reading.stage] || 0) + 1;
         renderTop3();
       }
-      history.push(data.raw);
-      history.shift();
-      drawChart();
+
+      waveform.push(reading.raw);
+      waveform.shift();
+      drawWaveform();
     }
 
-    function parseSerialLine(line) {
-      const clean = line.trim();
-      if (!clean.includes("RAW=")) return null;
-      document.getElementById("lastRawLine").textContent = clean;
+    let lineBuffer = "";
+    function ingestChunk(text, source) {
+      lineBuffer += text;
+      const parts = lineBuffer.split(/\r?\n/);
+      lineBuffer = parts.pop() || "";
 
-      const getNum = (k, def = 0) => {
-        const m = clean.match(new RegExp(`${k}\\s*=\\s*([0-9.]+)`));
-        return m ? Number(m[1]) : def;
-      };
-      const raw = Math.round(getNum("RAW", 0));
-      const loP = Math.round(getNum("LO\\+", 1));
-      const loM = Math.round(getNum("LO\\-", 1));
-      const bpm = getNum("BPM", 0);
-      const stageMatch = clean.match(/STAGE\s*=\s*(\d+)/);
-      const stage = stageMatch ? Number(stageMatch[1]) : classifyStageFromRaw(raw, loP, loM);
-      const codeMatch = clean.match(/CODE\s*=\s*([A-Z0-9_]+)/);
-      const diseaseMatch = clean.match(/DISEASE\s*=\s*(.+)$/);
+      for (const rawLine of parts) {
+        const line = rawLine.trim();
+        if (!line.includes("RAW=")) continue;
+        document.getElementById("lastLine").textContent = line;
 
-      return {
-        stage,
-        raw,
-        bpm,
-        loP,
-        loM,
-        code: codeMatch ? codeMatch[1] : GUIDANCE[stage].code,
-        disease: diseaseMatch ? diseaseMatch[1].trim() : GUIDANCE[stage].disease
-      };
+        const num = (key, fallback = 0) => {
+          const m = line.match(new RegExp(`${key}\\s*=\\s*([0-9.]+)`));
+          return m ? Number(m[1]) : fallback;
+        };
+
+        const raw = Math.round(num("RAW", 0));
+        const loP = Math.round(num("LO\\+", 1));
+        const loM = Math.round(num("LO\\-", 1));
+        const bpm = num("BPM", 0);
+        const stageMatch = line.match(/STAGE\s*=\s*(\d+)/);
+        const stage = stageMatch ? Number(stageMatch[1]) : classifyStage(raw, loP, loM);
+        const diseaseMatch = line.match(/DISEASE\s*=\s*(.+)$/);
+
+        applyReading({
+          stage,
+          raw,
+          bpm,
+          loP,
+          loM,
+          code: (GUIDANCE[stage] || GUIDANCE[0]).code,
+          disease: diseaseMatch ? diseaseMatch[1].trim() : (GUIDANCE[stage] || GUIDANCE[0]).disease,
+          source
+        });
+      }
     }
 
-    let port, reader, keepReading = false;
-    document.getElementById("connectBtn").addEventListener("click", async () => {
-      if (!("serial" in navigator)) {
-        alert("المتصفح لا يدعم WebSerial. استخدم Chrome أو Edge.");
+    let bleDevice = null, bleChar = null;
+    let serialPort = null, serialReader = null, serialKeepReading = false;
+
+    function setConnectedState(label, active) {
+      document.getElementById("transportLabel").textContent = label;
+      document.getElementById("statusDot").className = active ? "dot live" : "dot";
+      document.getElementById("connectBleBtn").disabled = active;
+      document.getElementById("connectSerialBtn").disabled = active;
+      document.getElementById("disconnectBtn").disabled = !active;
+    }
+
+    document.getElementById("connectBleBtn").addEventListener("click", async () => {
+      if (!navigator.bluetooth) {
+        alert("Web Bluetooth is unavailable in this browser. Use Chrome or Edge.");
         return;
       }
-      port = await navigator.serial.requestPort();
-      await port.open({ baudRate: 115200 });
-      keepReading = true;
-      document.getElementById("connectBtn").disabled = true;
-      document.getElementById("disconnectBtn").disabled = false;
+      const serviceUuid = document.getElementById("bleServiceUuid").value.trim().toLowerCase();
+      const txUuid = document.getElementById("bleTxUuid").value.trim().toLowerCase();
+
+      bleDevice = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: [serviceUuid]
+      });
+      bleDevice.addEventListener("gattserverdisconnected", () => setConnectedState("Disconnected", false));
+
+      const server = await bleDevice.gatt.connect();
+      const service = await server.getPrimaryService(serviceUuid);
+      bleChar = await service.getCharacteristic(txUuid);
+      const decoder = new TextDecoder();
+
+      bleChar.addEventListener("characteristicvaluechanged", (event) => {
+        ingestChunk(decoder.decode(event.target.value), "BLE");
+      });
+      await bleChar.startNotifications();
+      setConnectedState(`BLE · ${bleDevice.name || "Device"}`, true);
+    });
+
+    document.getElementById("connectSerialBtn").addEventListener("click", async () => {
+      if (!("serial" in navigator)) {
+        alert("Web Serial is unavailable in this browser. Use Chrome or Edge.");
+        return;
+      }
+      const baudRate = Number(document.getElementById("baudRateInput").value) || 115200;
+      serialPort = await navigator.serial.requestPort();
+      await serialPort.open({ baudRate });
+      serialKeepReading = true;
+      setConnectedState(`Serial @ ${baudRate}`, true);
 
       const decoder = new TextDecoderStream();
-      port.readable.pipeTo(decoder.writable);
-      reader = decoder.readable.getReader();
-      let buffer = "";
+      serialPort.readable.pipeTo(decoder.writable);
+      serialReader = decoder.readable.getReader();
 
-      while (keepReading) {
-        const { value, done } = await reader.read();
+      while (serialKeepReading) {
+        const { value, done } = await serialReader.read();
         if (done) break;
-        buffer += value;
-        const lines = buffer.split(/\r?\n/);
-        buffer = lines.pop();
-        for (const line of lines) {
-          const parsed = parseSerialLine(line);
-          if (parsed) applyTelemetry(parsed);
-        }
+        if (value) ingestChunk(value, "SERIAL");
       }
     });
 
     document.getElementById("disconnectBtn").addEventListener("click", async () => {
-      keepReading = false;
-      if (reader) await reader.cancel().catch(() => {});
-      if (port) await port.close().catch(() => {});
-      document.getElementById("connectBtn").disabled = false;
-      document.getElementById("disconnectBtn").disabled = true;
+      serialKeepReading = false;
+      if (serialReader) await serialReader.cancel().catch(() => {});
+      if (serialPort) await serialPort.close().catch(() => {});
+      serialReader = null;
+      serialPort = null;
+
+      if (bleChar) await bleChar.stopNotifications().catch(() => {});
+      if (bleDevice && bleDevice.gatt.connected) bleDevice.gatt.disconnect();
+      bleChar = null;
+      bleDevice = null;
+
+      setConnectedState("Disconnected", false);
     });
 
-    document.getElementById("sendGmailBtn").addEventListener("click", () => {
+    document.getElementById("gmailBtn").addEventListener("click", () => {
       const to = document.getElementById("relativeEmail").value.trim();
-      const g = GUIDANCE[latestReport.stage] || GUIDANCE[0];
+      const g = GUIDANCE[latest.stage] || GUIDANCE[0];
       const body = [
-        `الحالة: Stage ${latestReport.stage} (${latestReport.disease})`,
-        `RAW: ${latestReport.raw} | BPM: ${latestReport.bpm} | LO+: ${latestReport.loP} | LO-: ${latestReport.loM}`,
+        `ECG Telemetry Alert — Stage ${latest.stage} (${latest.disease})`,
+        `RAW: ${latest.raw} | BPM: ${Number(latest.bpm).toFixed(1)} | LO+: ${latest.loP} | LO-: ${latest.loM} | Link: ${latest.source}`,
         "",
-        "التوجيه الطبي (3 جمل):",
+        "Clinical Guidance (3 Sentences):",
         ...g.sentences.map((s, i) => `${i + 1}. ${s}`)
       ].join("\n");
-      const url = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent("تنبيه حالة ECG فوري")}&body=${encodeURIComponent(body)}`;
+
+      const url =
+        `https://mail.google.com/mail/?view=cm&fs=1` +
+        `&to=${encodeURIComponent(to)}` +
+        `&su=${encodeURIComponent(`ECG Alert: ${g.code}`)}` +
+        `&body=${encodeURIComponent(body)}`;
       window.open(url, "_blank", "noopener,noreferrer");
     });
 
-    applyTelemetry(latestReport);
+    applyReading(latest);
   </script>
 </body>
 </html>
