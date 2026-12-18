@@ -178,7 +178,7 @@
       box-shadow: 0 0 10px rgba(22, 163, 74, 0.55);
     }
 
-    button, input {
+    button, input, textarea {
       background: #ffffff;
       color: var(--text);
       border: 1px solid rgba(15, 23, 42, 0.16);
@@ -374,6 +374,13 @@
     .notify-row input {
       flex: 1 1 240px;
     }
+
+    .note-box {
+      width: 100%;
+      margin-bottom: 10px;
+      resize: vertical;
+      min-height: 78px;
+    }
   </style>
 </head>
 <body>
@@ -462,7 +469,7 @@
       <div class="card">
         <div class="section-title">
           <span>Live RAW Waveform Stream</span>
-          <span class="mono">2.5s Report Cadence</span>
+          <span class="mono">0.75s Report Cadence</span>
         </div>
         <canvas id="ecgChart" width="760" height="260"></canvas>
       </div>
@@ -497,8 +504,14 @@
           <input type="email" id="relativeEmail" placeholder="relative.email@gmail.com" />
           <button class="alert" id="gmailBtn">Compose Gmail Alert</button>
         </div>
+        <textarea
+          id="relativeNote"
+          class="note-box"
+          rows="3"
+          placeholder="Write a custom message for the companion (e.g., location, floor, symptoms)..."
+        ></textarea>
         <p class="mono" style="margin:0;">
-          Opens Gmail compose in a new tab with the current stage, RAW/BPM/lead telemetry, and all 3 clinical guidance sentences without interrupting live monitoring.
+          Opens Gmail compose in a new tab with your custom message, current stage, RAW/BPM/lead telemetry, and all 3 clinical guidance sentences without interrupting live monitoring.
         </p>
       </div>
     </section>
@@ -621,6 +634,8 @@
     const counts = {};
     const waveform = Array(140).fill(0);
     let latest = { stage: 0, raw: 0, bpm: 0, loP: 1, loM: 1, code: "READY", disease: GUIDANCE[0].disease, source: "NONE" };
+    let lineBuffer = "";
+    let serialPipePromise = null;
 
     const canvas = document.getElementById("ecgChart");
     const ctx = canvas.getContext("2d");
@@ -704,7 +719,25 @@
       drawWaveform();
     }
 
-    let lineBuffer = "";
+    function resetSessionUI() {
+      Object.keys(counts).forEach((k) => delete counts[k]);
+      waveform.fill(0);
+      lineBuffer = "";
+      latest = {
+        stage: 0,
+        raw: 0,
+        bpm: 0,
+        loP: 1,
+        loM: 1,
+        code: "READY",
+        disease: GUIDANCE[0].disease,
+        source: "NONE"
+      };
+      document.getElementById("lastLine").textContent = "Waiting for telemetry frame...";
+      renderTop3();
+      applyReading(latest);
+    }
+
     function ingestChunk(text, source) {
       document.getElementById("linkKpi").textContent = source;
       lineBuffer += text;
@@ -743,7 +776,8 @@
       }
     }
 
-    let bleDevice = null, bleChar = null;
+    let bleDevice = null, bleChar = null, bleDecoder = null;
+    let bleHandler = null, bleDisconnectHandler = null;
     let serialPort = null, serialReader = null, serialKeepReading = false;
 
     function setConnectedState(label, active) {
@@ -752,6 +786,45 @@
       document.getElementById("connectBleBtn").disabled = active;
       document.getElementById("connectSerialBtn").disabled = active;
       document.getElementById("disconnectBtn").disabled = !active;
+    }
+
+    async function disconnectAndReset() {
+      serialKeepReading = false;
+
+      if (serialReader) {
+        await serialReader.cancel().catch(() => {});
+        serialReader.releaseLock?.();
+        serialReader = null;
+      }
+      if (serialPipePromise) {
+        await serialPipePromise.catch(() => {});
+        serialPipePromise = null;
+      }
+      if (serialPort) {
+        await serialPort.close().catch(() => {});
+        serialPort = null;
+      }
+
+      if (bleChar && bleHandler) {
+        bleChar.removeEventListener("characteristicvaluechanged", bleHandler);
+      }
+      if (bleChar) {
+        await bleChar.stopNotifications().catch(() => {});
+      }
+      if (bleDevice && bleDisconnectHandler) {
+        bleDevice.removeEventListener("gattserverdisconnected", bleDisconnectHandler);
+      }
+      if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+        bleDevice.gatt.disconnect();
+      }
+      bleChar = null;
+      bleDevice = null;
+      bleDecoder = null;
+      bleHandler = null;
+      bleDisconnectHandler = null;
+
+      setConnectedState("Disconnected", false);
+      resetSessionUI();
     }
 
     document.getElementById("connectBleBtn").addEventListener("click", async () => {
@@ -766,16 +839,22 @@
         acceptAllDevices: true,
         optionalServices: [serviceUuid]
       });
-      bleDevice.addEventListener("gattserverdisconnected", () => setConnectedState("Disconnected", false));
+
+      bleDisconnectHandler = () => {
+        setConnectedState("Disconnected", false);
+        resetSessionUI();
+      };
+      bleDevice.addEventListener("gattserverdisconnected", bleDisconnectHandler);
 
       const server = await bleDevice.gatt.connect();
       const service = await server.getPrimaryService(serviceUuid);
       bleChar = await service.getCharacteristic(txUuid);
-      const decoder = new TextDecoder();
+      bleDecoder = new TextDecoder();
 
-      bleChar.addEventListener("characteristicvaluechanged", (event) => {
-        ingestChunk(decoder.decode(event.target.value), "BLE");
-      });
+      bleHandler = (event) => {
+        ingestChunk(bleDecoder.decode(event.target.value), "BLE");
+      };
+      bleChar.addEventListener("characteristicvaluechanged", bleHandler);
       await bleChar.startNotifications();
       setConnectedState(`BLE · ${bleDevice.name || "Device"}`, true);
     });
@@ -792,51 +871,71 @@
       setConnectedState(`Serial @ ${baudRate}`, true);
 
       const decoder = new TextDecoderStream();
-      serialPort.readable.pipeTo(decoder.writable);
+      serialPipePromise = serialPort.readable.pipeTo(decoder.writable);
       serialReader = decoder.readable.getReader();
 
-      while (serialKeepReading) {
-        const { value, done } = await serialReader.read();
-        if (done) break;
-        if (value) ingestChunk(value, "SERIAL");
+      try {
+        while (serialKeepReading) {
+          const { value, done } = await serialReader.read();
+          if (done) break;
+          if (value) ingestChunk(value, "SERIAL");
+        }
+      } catch (_) {
+        // Expected on manual disconnect
       }
     });
 
-    document.getElementById("disconnectBtn").addEventListener("click", async () => {
-      serialKeepReading = false;
-      if (serialReader) await serialReader.cancel().catch(() => {});
-      if (serialPort) await serialPort.close().catch(() => {});
-      serialReader = null;
-      serialPort = null;
+    document.getElementById("disconnectBtn").addEventListener("click", disconnectAndReset);
 
-      if (bleChar) await bleChar.stopNotifications().catch(() => {});
-      if (bleDevice && bleDevice.gatt.connected) bleDevice.gatt.disconnect();
-      bleChar = null;
-      bleDevice = null;
+    const emailInput = document.getElementById("relativeEmail");
+    const noteInput = document.getElementById("relativeNote");
+    const SAVED_EMAIL_KEY = "cardiopulse_relative_email";
+    const SAVED_NOTE_KEY = "cardiopulse_relative_note";
 
-      setConnectedState("Disconnected", false);
-    });
+    if (emailInput) {
+      emailInput.value = localStorage.getItem(SAVED_EMAIL_KEY) || "";
+      emailInput.addEventListener("input", () => {
+        localStorage.setItem(SAVED_EMAIL_KEY, emailInput.value.trim());
+      });
+    }
+
+    if (noteInput) {
+      noteInput.value = localStorage.getItem(SAVED_NOTE_KEY) || "";
+      noteInput.addEventListener("input", () => {
+        localStorage.setItem(SAVED_NOTE_KEY, noteInput.value);
+      });
+    }
 
     document.getElementById("gmailBtn").addEventListener("click", () => {
-      const to = document.getElementById("relativeEmail").value.trim();
+      const to = (emailInput?.value || "").trim();
+      const customNote = (noteInput?.value || "").trim();
       const g = GUIDANCE[latest.stage] || GUIDANCE[0];
-      const body = [
+
+      const lines = [
         `ECG Telemetry Alert — Stage ${latest.stage} (${latest.disease})`,
-        `RAW: ${latest.raw} | BPM: ${Number(latest.bpm).toFixed(1)} | LO+: ${latest.loP} | LO-: ${latest.loM} | Link: ${latest.source}`,
+        `RAW: ${latest.raw} | BPM: ${Number(latest.bpm).toFixed(1)} | LO+: ${latest.loP} | LO-: ${latest.loM} | Link: ${latest.source}`
+      ];
+
+      if (customNote) {
+        lines.push("", "Companion Note:", customNote);
+      }
+
+      lines.push(
         "",
         "Clinical Guidance (3 Sentences):",
         ...g.sentences.map((s, i) => `${i + 1}. ${s}`)
-      ].join("\n");
+      );
 
       const url =
         `https://mail.google.com/mail/?view=cm&fs=1` +
         `&to=${encodeURIComponent(to)}` +
         `&su=${encodeURIComponent(`ECG Alert: ${g.code}`)}` +
-        `&body=${encodeURIComponent(body)}`;
+        `&body=${encodeURIComponent(lines.join("\n"))}`;
+
       window.open(url, "_blank", "noopener,noreferrer");
     });
 
-    applyReading(latest);
+    resetSessionUI();
   </script>
 </body>
 </html>
